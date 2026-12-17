@@ -1,0 +1,11 @@
+# Extra deps for Kaggle/Colab GPU notebooks (torch is preinstalled there).
+-r requirements.txt
+transformers
+accelerate
+peft
+trl
+bitsandbytes
+sentence-transformers
+vllm
+# Optional, faster QLoRA on T4:
+# unsloth

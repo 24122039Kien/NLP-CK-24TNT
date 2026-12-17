@@ -1,0 +1,14 @@
+# Lightweight deps: data prep, evaluation, analysis, API jobs (runs on a laptop).
+# GPU deps for Kaggle/Colab are in requirements-gpu.txt.
+numpy
+pandas
+pyyaml
+tqdm
+datasets
+networkx
+faiss-cpu
+openai
+python-dotenv
+scikit-learn
+matplotlib
+pytest

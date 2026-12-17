@@ -1,0 +1,27 @@
+# Hierarchical 3-stage QLoRA SFT (plan GĐ 2).
+base_model: Qwen/Qwen3-4B
+quantization: 4bit
+lora: {rank: 16, alpha: 32, dropout: 0.05}
+max_seq_len: 1024
+batch_size: 2
+grad_accum: 4
+optimizer: adamw
+scheduler: cosine
+epochs_per_stage: 1
+fp16: true
+replay_ratio: 0.15            # share of previous-stage samples mixed into each stage
+
+stages:
+  - name: s1_domain
+    data: data/processed/sft_s1.jsonl     # ViHealthQA + vietnamese-medical-qa (~6k)
+    lr: 1.5e-5
+    output: models/sft_s1
+  - name: s2_instruction
+    data: data/processed/sft_s2.jsonl     # ViMedAQA instructions + MCQ format (~4k)
+    lr: 1.0e-5
+    output: models/sft_s12
+  - name: s3_reasoning
+    data: data/processed/sft_s3.jsonl     # medical-o1-reasoning-SFT translated to vi (~2k)
+    lr: 5.0e-6
+    output: models/sft_s3
+# If loss barely moves with the paper's LRs, retry with 1e-4 / 5e-5 / 2e-5 and log it.

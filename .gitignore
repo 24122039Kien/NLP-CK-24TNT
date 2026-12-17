@@ -1,0 +1,43 @@
+# Secrets
+.env
+
+# Data and model weights (download with scripts/, keep out of git)
+data/raw/
+data/processed/
+data/indexes/
+models/
+*.safetensors
+*.bin
+*.gguf
+*.faiss
+*.index
+*.gpickle
+
+# Large run artefacts (keep metrics.json / *.csv small files only)
+results/**/predictions*.jsonl
+results/**/cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Notebooks / editors / OS
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.synctex.gz

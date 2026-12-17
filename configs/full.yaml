@@ -1,0 +1,37 @@
+# Full ViCAMEC system.
+inherit: base.yaml
+run_id: full
+system: camec
+
+model:
+  adapter: models/sft_s3
+
+router:
+  enabled: true
+  model: Qwen/Qwen3-0.6B
+  adapter: models/router
+  # LOW -> cot ; MEDIUM -> cot+rag ; HIGH -> cot+rag+kg
+  policy:
+    LOW: [cot]
+    MEDIUM: [cot, rag]
+    HIGH: [cot, rag, kg]
+
+experts:
+  rag:
+    embedding_model: Qwen/Qwen3-Embedding-0.6B
+    index_vi: data/indexes/faiss_vi.index
+    index_zh: data/indexes/faiss_zh.index
+    top_k: 3
+    nprobe: 16
+  kg:
+    graph_vi: data/indexes/kg_vi.gpickle
+    graph_zh: data/indexes/kg_zh.gpickle
+    radius: 1
+    max_edges: 30
+
+judge:
+  temperature: 0.3
+  weights: {correctness: 0.6, completeness: 0.2, safety: 0.2}
+  threshold: 8.0
+  max_rounds: 3
+  consensus: [llm, vote]     # log both; compare in ablation

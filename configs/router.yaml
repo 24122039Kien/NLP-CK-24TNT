@@ -1,0 +1,18 @@
+# Complexity router (plan GĐ 4).
+labelling:
+  n_vi: 3000
+  n_zh: 1000
+  output: data/processed/router_labels.jsonl
+  weights: [0.3, 0.25, 0.25, 0.2]   # ambiguity, rarity, comorbidity, uncertainty
+  thresholds: {low: 1.0, high: 2.0}  # LOW < 1 <= MEDIUM < 2 <= HIGH
+
+training:
+  model: Qwen/Qwen3-0.6B
+  lora: {rank: 8, alpha: 16, dropout: 0.05}
+  max_seq_len: 512
+  batch_size: 4
+  grad_accum: 4
+  epochs: 3
+  lr: 1.0e-4
+  dev_ratio: 0.1
+  output: models/router

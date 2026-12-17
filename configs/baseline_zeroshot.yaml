@@ -1,0 +1,6 @@
+# B1: Qwen3-4B answers directly, no reasoning, no experts.
+inherit: base.yaml
+run_id: b1_zeroshot
+system: direct
+model:
+  adapter: null

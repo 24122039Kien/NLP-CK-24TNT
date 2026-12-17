@@ -1,0 +1,21 @@
+# Shared settings. Other configs override keys from this file.
+seed: 42
+
+data:
+  vm14k_eval_ids: data/splits/vm14k_eval.txt     # 1,000 questions, stratified by difficulty & specialty
+  cmexam_eval_ids: data/splits/cmexam_eval.txt   # 500 questions (Chinese reference)
+  processed_dir: data/processed
+
+model:
+  backbone: Qwen/Qwen3-4B
+  adapter: null              # e.g. models/sft_s3 ; null = base model
+  dtype: float16             # T4 has no bf16
+  enable_thinking: false     # Qwen3 thinking mode off unless a config turns it on
+  max_new_tokens: 768
+  temperature: 0.0
+
+answer:
+  pattern_vi: "Đáp án"       # every output must end with "Đáp án: <letter>"
+  options: [A, B, C, D, E]
+
+results_dir: results
