@@ -1,0 +1,124 @@
+{
+  "run_id": "b2_cot",
+  "n": 1000,
+  "accuracy": 0.52,
+  "ci95": [
+    0.489,
+    0.551
+  ],
+  "extraction": {
+    "marker": 1000,
+    "fallback": 0,
+    "none": 0
+  },
+  "truncated": 0,
+  "by_difficulty": {
+    "Challenging": {
+      "acc": 0.4329896907216495,
+      "n": 97
+    },
+    "Easy": {
+      "acc": 0.5489614243323442,
+      "n": 337
+    },
+    "Hard": {
+      "acc": 0.7142857142857143,
+      "n": 7
+    },
+    "Medium": {
+      "acc": 0.5152057245080501,
+      "n": 559
+    }
+  },
+  "by_n_options": {
+    "2": {
+      "acc": 0.6413043478260869,
+      "n": 92
+    },
+    "3": {
+      "acc": 0.5454545454545454,
+      "n": 11
+    },
+    "4": {
+      "acc": 0.5078125,
+      "n": 896
+    },
+    "5": {
+      "acc": 0.0,
+      "n": 1
+    }
+  },
+  "by_specialty": {
+    "Endocrinology": {
+      "acc": 0.5697674418604651,
+      "n": 86
+    },
+    "Gastroenterology": {
+      "acc": 0.5752212389380531,
+      "n": 113
+    },
+    "Infectious Diseases": {
+      "acc": 0.5769230769230769,
+      "n": 78
+    },
+    "Nephrology": {
+      "acc": 0.46153846153846156,
+      "n": 26
+    },
+    "Obstetrics and Gynecology": {
+      "acc": 0.5284090909090909,
+      "n": 176
+    },
+    "Oncology": {
+      "acc": 0.47619047619047616,
+      "n": 21
+    },
+    "Pediatrics": {
+      "acc": 0.5161290322580645,
+      "n": 31
+    },
+    "Pulmonology": {
+      "acc": 0.5204081632653061,
+      "n": 98
+    },
+    "Toxicology": {
+      "acc": 0.28,
+      "n": 25
+    }
+  },
+  "cost_per_question": {
+    "calls": 1.0,
+    "prompt_tokens": 337.89,
+    "output_tokens": 230.811,
+    "seconds": 1.669
+  },
+  "config": {
+    "system": "cot",
+    "model": {
+      "backbone": "Qwen/Qwen3-4B",
+      "adapter": null,
+      "dtype": "float16",
+      "enable_thinking": false,
+      "max_new_tokens": 768,
+      "temperature": 0.0
+    },
+    "engine": {
+      "backend": "ollama",
+      "vllm": {
+        "setup": "kaggle-fp16",
+        "num_ctx": 8192,
+        "gpus": 1,
+        "gpu_memory_utilization": 0.9,
+        "chunk": 1024
+      },
+      "ollama": {
+        "setup": "local-q4",
+        "model": "hf.co/Qwen/Qwen3-4B-GGUF:Q4_K_M",
+        "host": "http://127.0.0.1:11500",
+        "num_ctx": 4096,
+        "parallel": 4
+      }
+    },
+    "seed": 42
+  }
+}
