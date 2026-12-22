@@ -4,7 +4,7 @@ Final project for **Introduction to NLP** (topic `<LMxx>`, to be filled in).
 
 We adapt **CAMEC** (Wu et al., ACL 2026, [2026.acl-long.1781](Docs/2026.acl-long.1781.pdf)) from Chinese to **Vietnamese** medical multiple-choice question answering. A Chinese subset is kept as a reference point to the original paper.
 
-> **Status:** skeleton — answer extraction, metrics, MCS, judge scoring, weighted vote and leakage checks are implemented and tested; the rest is stubbed by phase. See [Docs/implementation_plan.md](Docs/implementation_plan.md).
+> **Status (2026-12-22):** evaluation sets, evaluation harness, baselines, judge loop, consensus and the end-to-end pipeline work. SFT, RAG/KG retrieval and the router are still stubs. See [Docs/implementation_plan.md](Docs/implementation_plan.md).
 > **Deadline:** report due 2026-12-31 (no seminar).
 
 ## Problem
@@ -50,7 +50,7 @@ question ──► Router (Qwen3-0.6B, LOW / MEDIUM / HIGH)
 
 | Dataset | Use | Language | Notes |
 |---|---|---|---|
-| [VM14K](https://huggingface.co/datasets/AnonymouseV/VM14K) | evaluation (main) | vi | 34 specialties, 4 difficulty levels; CC BY-NC 4.0 per project page |
+| [VM14K](https://huggingface.co/datasets/AnonymouseV/VM14K) | evaluation (main) | vi | 12,488 public questions, 10,938 after cleaning; 4 difficulty levels, mostly LLM-assigned; licence: see [data/README.md](data/README.md) |
 | [ViMedAQA](https://aclanthology.org/2024.acl-srw.31/), [ViHealthQA](https://huggingface.co/datasets/tarudesu/ViHealthQA), [vietnamese-medical-qa](https://huggingface.co/datasets/hungnm/vietnamese-medical-qa) | SFT, RAG corpus, KG source | vi | open-ended QA |
 | medical-o1-reasoning-SFT (subset, translated) | SFT stage 3 | en → vi | CoT supervision |
 | CMExam (test subset), huatuo_encyclopedia_qa (subset) | Chinese reference run | zh | as in the paper |
@@ -63,7 +63,7 @@ Raw data is **not** committed (licences). Scripts in `scripts/` download and pre
 NLP-CK-24TNT/
 ├── README.md
 ├── Docs/                  # requirements, reference paper, implementation plan
-├── configs/               # base, baseline_zeroshot, full, sft, router (YAML)
+├── configs/               # base, baseline_{zeroshot,cot,rag}, full, sft, router (YAML)
 ├── scripts/               # download / prepare data, build indexes
 ├── src/vicamec/
 │   ├── data/              # MCQItem schema, jsonl I/O, leakage checks
@@ -71,8 +71,10 @@ NLP-CK-24TNT/
 │   ├── router/            # MCS score + policy, API labelling, classifier
 │   ├── experts/           # cot.py, rag.py, kg.py
 │   ├── judge/             # scoring, refinement loop, consensus (LLM / weighted vote)
+│   ├── prompts.py         # every prompt (vi, zh)
+│   ├── llm.py             # vLLM / Ollama backends with a generation cache
 │   ├── pipeline.py        # end-to-end inference
-│   └── eval/              # answer extraction, metrics, run driver
+│   └── eval/              # answer extraction, metrics, baselines, tables, error sheets
 ├── tests/                 # pytest
 ├── notebooks/             # Kaggle/Colab entry points (01_baseline … 06_analysis)
 ├── data/                  # split id lists only; raw/processed/indexes are git-ignored
@@ -89,23 +91,38 @@ python -m pytest                    # unit tests
 cp .env.example .env                # put API keys here — never commit .env
 ```
 
-On Kaggle/Colab: `pip install -r requirements-gpu.txt && pip install -e .`, then run the notebooks.
-Planned commands once implemented:
+Run the baselines and the pipeline (vLLM on Kaggle by default, `--backend ollama` on a laptop):
 
 ```bash
-python scripts/download_data.py
-python -m vicamec.eval.run --config configs/baseline_zeroshot.yaml
-python -m vicamec.pipeline --config configs/full.yaml --split vm14k_eval
+python scripts/prepare_eval.py                                      # evaluation sets
+python -m vicamec.eval.run --config configs/baseline_zeroshot.yaml  # B1; --split cmexam_eval for Chinese
+python -m vicamec.eval.run --config configs/baseline_cot.yaml       # B2
+python -m vicamec.eval.run --config configs/baseline_rag.yaml       # B3, needs the RAG contexts
+python -m vicamec.pipeline --config configs/full.yaml               # full system
+python -m vicamec.pipeline --config configs/full.yaml --no-router --no-sft --experts cot,rag   # ablation
+python -m vicamec.eval.analyze tables --dir results/kaggle-fp16/vm14k_eval --ref b1_zeroshot
+python -m vicamec.eval.analyze errors --run results/kaggle-fp16/vm14k_eval/full                # 80 wrong answers
 ```
 
+Runs resume after an interruption, and ablations reuse generations that are already cached.
+On Kaggle/Colab: `pip install -r requirements-gpu.txt && pip install -e .`, or use the notebooks.
+For the laptop backend, pull `hf.co/Qwen/Qwen3-4B-GGUF:Q4_K_M` into Ollama and set the address in
+`configs/base.yaml` (`engine.ollama.host`). Laptop numbers are 4-bit and are stored apart from fp16 numbers.
+
 GPU-heavy steps (SFT, router training, batch inference) run from `notebooks/` on Kaggle or Colab.
+Files exchanged between the modules are described in [data/README.md](data/README.md).
 
 ## Evaluation
 
 - **Accuracy**: overall, by VM14K difficulty level and by specialty.
 - **Efficiency**: average experts per question, judge rounds, generated tokens and wall-clock time.
-- **Router**: agreement with held-out MCS labels; correlation with VM14K difficulty.
+- **Router**: agreement with held-out MCS labels; comparison with VM14K difficulty (LLM-assigned) and with base-model accuracy per level.
 - **Ablations**: SFT on/off, each expert removed, router on/off, LLM synthesis vs weighted vote.
+
+## Contributing
+
+Work on your own branch and open a pull request into `main`. Branch names, commit messages and the workflow
+are described in [CONTRIBUTING.md](CONTRIBUTING.md) (Vietnamese).
 
 ## Team
 
