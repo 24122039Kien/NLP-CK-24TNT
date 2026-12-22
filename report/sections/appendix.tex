@@ -1,0 +1,12 @@
+\section{Prompts}
+\label{app:prompts}
+The Vietnamese CoT expert prompt (\texttt{src/vicamec/prompts.py} has all prompts, also in Chinese):
+
+{\small\noindent
+\vi{Bạn là chuyên gia suy luận y khoa. Dựa trên mọi thông tin xuất hiện trong đề (triệu chứng, dấu hiệu, diễn
+tiến, kết quả xét nghiệm\dots), hãy xây dựng một quá trình suy luận rõ ràng, từng bước, và chọn phương án được
+thông tin trong đề ủng hộ. Lưu ý: Suy luận phải dựa trên thông tin xuất hiện trong đề; Không thêm dữ kiện bệnh
+nhân mà đề không nhắc đến; Quá trình suy luận phải nhất quán logic, cấu trúc rõ ràng, tối đa khoảng 200 từ.
+\dots\ Dòng cuối cùng bắt buộc ghi đúng định dạng: Đáp án: <một chữ cái trong A, B, C, D>}\par}
+
+\todo{H/P/Đ}{SFT hyperparameters; example retrieved documents and subgraph; accuracy by specialty; three worked examples.}

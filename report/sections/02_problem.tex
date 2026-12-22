@@ -1,0 +1,24 @@
+% Owner: Dang. The example is a real VM14K item (id f5b940236dd7403291fc6287774416d5).
+\section{Problem Description}
+
+\textbf{Task.} Given a medical question $q$ and options $O=\{A,B,\dots\}$, of which exactly one is
+correct, return the correct letter and a short explanation. The input is Vietnamese (main setting) or
+Chinese (reference). \textbf{Scope.} We cover single-answer, text-only exam questions. Questions with
+images, open-ended consultation and clinical use are out of scope.
+
+\begin{figure}[t]
+\small
+\fbox{\parbox{0.95\columnwidth}{
+\vi{\textbf{Input:} Bệnh nhân nam, 50 tuổi, phát hiện tràn dịch khoang màng phổi trái, nghi ngờ mủ màng
+phổi. Để chẩn đoán xác định bệnh cần:}\\
+\vi{A. Siêu âm màng phổi. \quad B. Chọc hút dịch màng phổi.}\\
+\vi{C. Chụp cắt lớp vi tính lồng ngực. \quad D. Khám lâm sàng.}\\[2pt]
+\emph{(A 50-year-old man has a left pleural effusion, suspected empyema. What confirms the diagnosis?
+A. ultrasound, B. thoracentesis, C. chest CT, D. clinical examination)}\\[2pt]
+\vi{\textbf{Output:} \emph{explanation} \dots\ Đáp án: B}
+}}
+\caption{An item from VM14K with the expected output.}
+\label{fig:example}
+\end{figure}
+
+\todo{Đ}{motivation and difficulty of the task in 2--3 sentences; check the scope paragraph.}

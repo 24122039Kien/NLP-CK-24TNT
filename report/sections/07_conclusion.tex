@@ -1,0 +1,13 @@
+% Owner: Kien
+\section{Conclusion and Future Work}
+
+We rebuilt the inference pipeline of CAMEC for Vietnamese and measured the parts that the original paper leaves
+open. With one CoT expert and an untuned 4B model, neither step-by-step reasoning nor judge-guided revision improves
+accuracy, while the cost grows from 6 to 659 generated tokens per question. The judge, being the same model
+as the expert, often accepts confident errors.
+
+\textbf{Limitations.} These runs use a 4-bit model, one expert and one seed, so they do not test CAMEC's main claim that
+\emph{different} experts complement each other. Our CoT prompt and the threshold $\tau$ are taken from CAMEC and not tuned.
+Some VM14K gold answers also look doubtful. \textbf{Future work.} Calibrate $\tau$ per language, use a judge that
+is a different model or sees retrieved evidence, and stop revising when the answer no longer changes.
+\todo{K}{update after the three-expert and SFT runs.}

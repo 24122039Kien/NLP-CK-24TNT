@@ -1,0 +1,29 @@
+% Owner: Kien
+\section{Introduction}
+
+Large language models answer medical exam questions well in English and Chinese, but Vietnamese has
+few medical models and, until recently, had no broad benchmark. VM14K \citep{nguyen2025vm14k} now makes
+it possible to measure progress. At the same time, single models still hallucinate and give no sign
+of when they are unsure.
+
+CAMEC \citep{wu2026camec} addresses this for Chinese. A small router estimates how complex a question
+is and activates one to three experts: chain-of-thought (CoT), retrieval-augmented (RAG) and
+knowledge-graph (KG). An LLM judge then scores their reports, asks for revisions and merges them. The
+paper reports 78.86\% on CMExam, 6.56 points above its base model. It leaves three questions open.
+(i)~Consensus is defined as a weighted sum over claims, but is carried out by prompting an LLM.
+(ii)~Cost is counted in experts per question, so judge calls and revisions are not included.
+(iii)~Neither the accuracy of the router nor the reliability of the judge is reported, although the
+judge is the same model as the experts.
+
+We rebuild this system for Vietnamese at a scale that students can run, with Qwen3-4B
+\citep{yang2025qwen3} instead of an 8B model, and study these questions. Our contributions are:
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \item an implementation of the CAMEC pipeline for \textbf{Vietnamese} medical multiple-choice
+        questions, with Chinese CMExam as a reference;
+  \item a cleaned, fixed 1{,}000-question evaluation set from VM14K, and a report of the duplicates
+        and conflicting answers we found in the public release;
+  \item a \textbf{deterministic weighted vote} that replaces LLM synthesis, compared on the same reports;
+  \item an analysis of \textbf{the judge itself}: whether its scores separate right from wrong
+        answers, whether revision helps, and what it costs in tokens.
+\end{itemize}
