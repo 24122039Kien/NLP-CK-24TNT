@@ -1,0 +1,8 @@
+dataset,invalid,duplicate,reserved,exact,ngram,cosine,contact
+aqa,0,88,0,0,3,0,0
+cmexam_eval,205,19,0,0,0,0,0
+health,0,11,0,0,0,0,5
+medical,0,7,0,0,1,0,13
+router_vi,33,1481,894,54,211,0,0
+router_zh,1767,1191,0,28,51,0,0
+vm14k_eval,36,1627,0,0,0,0,0

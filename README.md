@@ -55,7 +55,7 @@ question ──► Router (Qwen3-0.6B, LOW / MEDIUM / HIGH)
 | medical-o1-reasoning-SFT (subset, translated) | SFT stage 3 | en → vi | CoT supervision |
 | CMExam (test subset), huatuo_encyclopedia_qa (subset) | Chinese reference run | zh | as in the paper |
 
-Raw data is **not** committed (licences). Scripts in `scripts/` download and prepare it.
+Raw data is **not** committed (licences). See [data preparation](data/README.md) for the reproducible CPU workflow, source restrictions and split IDs.
 
 ## Repository layout
 
@@ -93,7 +93,7 @@ On Kaggle/Colab: `pip install -r requirements-gpu.txt && pip install -e .`, then
 Planned commands once implemented:
 
 ```bash
-python scripts/download_data.py
+# Prepare the files first following data/README.md
 python -m vicamec.eval.run --config configs/baseline_zeroshot.yaml
 python -m vicamec.pipeline --config configs/full.yaml --split vm14k_eval
 ```
