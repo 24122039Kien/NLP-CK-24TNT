@@ -30,6 +30,28 @@ The pipeline reads these from `processed/`. One JSON object per line, UTF-8, one
 - Keep each context below about 1,500 tokens.
 - SFT adapters go to `models/sft_s1`, `models/sft_s12`, `models/sft_s3` (PEFT format, Huy).
 - The expert prompts are already in `src/vicamec/prompts.py`; only the context is needed.
+- How the RAG and KG files are made, and what is in `indexes/`, is in the next section.
+
+## RAG and KG files (GĐ 3, Phát)
+
+```
+python scripts/build_rag_index.py --lang vi|zh    # indexes/faiss_<lang>.index + docs_<lang>.jsonl
+python -m vicamec.experts.rag --split <split>     # processed/context_rag_<split>.jsonl
+python scripts/build_kg.py zh|vi                  # indexes/kg_<lang>.json.gz
+python -m vicamec.experts.kg --split <split>      # processed/context_kg_<split>.jsonl
+```
+
+| File | Content |
+|---|---|
+| `indexes/docs_<lang>.jsonl` | one document per line, `{id, source, lang, title, text, url}`; line i = vector i of the index |
+| `indexes/kg_<lang>.json.gz` | the graph as JSON: `nodes` `[id, name, type, aliases]`, `edges` `[head, relation, tail, source]`, `aliases` `{alias: id}`. JSON rather than pickle, because the file is shared |
+| `processed/kg_vi_extractions.jsonl` | raw LLM answers, one per ViMedAQA article; `build_kg.py vi --rebuild` remakes the graph from it without API calls |
+| `processed/context_rag_<split>.jsonl` | besides `id` and `context`: `docs` = retrieved ids and cosine scores |
+| `processed/context_kg_<split>.jsonl` | besides `id` and `context`: `anchors` (linked entities, with role `q` or the option letter; `fuzzy` = cosine when found by the embedding fallback), `n_edges`, `groups` (`"0"` = edges joining question and option) |
+
+Documents that contain an evaluation question are removed before indexing (word 8-grams as in
+`leakage.py`, characters for Chinese, then cosine > 0.95; a short question also needs two of its
+options in the document); the counts are in `results/rag_stats.json`.
 
 ## Leakage: read before making SFT, RAG or router data
 
@@ -64,10 +86,13 @@ students, so they are not an independent ground truth.
 |---|---|---|---|
 | VM14K | `AnonymouseV/VM14K` | paper: CC BY 4.0 (arXiv); **no licence tag on the HF repo**, project page said CC BY-NC 4.0, not confirmed | Kiên, 22/12 |
 | CMExam | `fzkuji/CMExam` | Apache-2.0 (HF tag) | Kiên, 22/12 |
-| ViHealthQA | `tarudesu/ViHealthQA` | | |
-| vietnamese-medical-qa | `hungnm/vietnamese-medical-qa` | | |
-| ViMedAQA | `tmnam20/ViMedAQA` | | |
+| ViHealthQA | `tarudesu/ViHealthQA` | **no licence tag on the HF repo**; answers from vinmec.com consultations | Phát, 22/12 |
+| vietnamese-medical-qa | `hungnm/vietnamese-medical-qa` | Apache-2.0 (HF tag) | Phát, 22/12 |
+| ViMedAQA | `tmnam20/ViMedAQA` | **no licence tag on the HF repo** (ACL SRW 2024 paper); passages from youmed.vn | Phát, 22/12 |
 | medical-o1-reasoning-SFT | `FreedomIntelligence/medical-o1-reasoning-SFT` | | |
-| huatuo_encyclopedia_qa | | | |
+| huatuo_encyclopedia_qa | `FreedomIntelligence/huatuo_encyclopedia_qa` | Apache-2.0 (HF tag) | Phát, 22/12 |
+| QASystemOnMedicalKG (`medical.json`) | github.com/liuhuanyong/QASystemOnMedicalKG | **no licence file** in the repo | Phát, 22/12 |
 
 Until the VM14K licence is confirmed, the Drive bundle ships the split ids and scripts, not the questions.
+The same holds for ViHealthQA, ViMedAQA and `medical.json`: ship the scripts that rebuild the RAG
+corpus and the graphs, not `docs_vi.jsonl` or the `kg_*.json.gz` files.
