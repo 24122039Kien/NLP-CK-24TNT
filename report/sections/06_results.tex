@@ -1,4 +1,5 @@
-% Owner: Kien. All numbers below: results/local-q4 (4-bit) + scripts/judge_analysis.py, runs of 22/12/2026. Replace with kaggle-fp16 when it exists.
+% Owner: Kien. All numbers below: results/local-q4 (4-bit) + scripts/judge_analysis.py, runs of 22/12/2026
+% (B3 and KG expert: runs of 23/12, Phat). Replace with kaggle-fp16 when it exists.
 \section{Results and Analysis}
 
 \begin{table}[t]
@@ -12,11 +13,14 @@ System & VM14K & CMExam & Tokens \\
 Random & 27.4 & 20.1 & -- \\
 B1 direct & 52.6 [49.5, 55.7] & 69.4 [65.0, 73.6] & 6 \\
 B2 CoT expert & 52.0 [48.9, 55.1] & 66.8 [62.6, 71.0] & 231 \\
+B3 RAG expert & 48.0 [44.6, 51.2] & 64.8 [60.6, 68.8] & 179 \\
+KG expert & 43.4 [40.3, 46.6] & 62.6 [58.4, 66.6] & 120 \\
 B2 + judge & 50.8 [47.7, 54.0] & 66.8 [62.8, 71.2] & 659 \\
 \bottomrule
 \end{tabular}
 \caption{Preliminary accuracy (\%) with 95\% intervals, and generated tokens per VM14K question. 4-bit Qwen3-4B,
-no fine-tuning. No system differs significantly from B1 (McNemar, $p>0.18$).}
+no fine-tuning. B2 and B2\,+\,judge do not differ significantly from B1 (McNemar, $p>0.18$); the RAG and KG
+experts are below B1 on both sets ($p\le0.02$).}
 \label{tab:main}
 \end{table}
 
@@ -41,7 +45,7 @@ Drafts sent to revision & 416 & 48 \\
 \end{table}
 
 All results so far use the 4-bit model without fine-tuning.
-\todo{all}{fp16 runs; RAG, KG, router and SFT rows; 80 labelled errors.}
+\todo{all}{fp16 runs; router and SFT rows; 80 labelled errors.}
 
 \textbf{Step-by-step reasoning does not help here.} CoT uses 38 times more tokens than a direct answer on
 VM14K, with no measurable gain (Table~\ref{tab:main}; $p=0.75$ on VM14K, $p=0.19$ on CMExam). This is
@@ -67,3 +71,14 @@ is haemophilia~A. The judge gives 9.6 and calls the conclusion accurate. (2)~For
 pre-eclampsia?'' (``HELP'' in the item) the first draft is right (``yes'') and scores 7.0. The revision changes it to ``no'' and scores 9.8. In both, the
 judge rewards a fluent but wrong argument and does not notice the wrong fact. This agrees with \citet{huang2024selfcorrect} and suggests
 that external evidence (RAG, KG) matters more than further self-review.
+
+\textbf{Evidence helps only when it holds the answer.} The RAG expert is below B1 on both sets (48.0 vs.\ 52.5 on
+VM14K, $p=0.008$; 64.8 vs.\ 69.4 on CMExam, $p=0.02$) and below B2, though not significantly ($p=0.08$ and
+$0.07$).\footnote{Paired tests use B1 and B2 rerun on the same day as B3 and KG (52.5/69.4 and 51.3/68.6): the
+4-bit server is not fully deterministic for long outputs.} On the 96 VM14K questions whose correct option occurs
+in the passages, it is right 61.5\% of the time, against 51.0\% for B1. On the other 812 it is right 46.8\% of the
+time, against 53.9\%. Only 26\% of 50 labelled questions get a useful passage (Appendix~\ref{app:ragkg}), so the
+model mostly follows passages that miss the point. The KG expert is lower still (43.4 and 62.6; $p\le0.004$
+against B1 and B2). On the 66 VM14K questions where no entity was linked, its context is empty and it still scores
+37.9\% against 53.0\% for B1. This suggests that its prompt, which asks for a short argument from graph relations,
+also costs accuracy.
