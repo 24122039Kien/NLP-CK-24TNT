@@ -9,4 +9,70 @@ thông tin trong đề ủng hộ. Lưu ý: Suy luận phải dựa trên thông
 nhân mà đề không nhắc đến; Quá trình suy luận phải nhất quán logic, cấu trúc rõ ràng, tối đa khoảng 200 từ.
 \dots\ Dòng cuối cùng bắt buộc ghi đúng định dạng: Đáp án: <một chữ cái trong A, B, C, D>}\par}
 
-\todo{H/P/Đ}{SFT hyperparameters; example retrieved documents and subgraph; accuracy by specialty; three worked examples.}
+\todo{H/P/Đ}{SFT hyperparameters; accuracy by specialty; three worked examples.}
+
+\section{RAG and KG details}
+\label{app:ragkg}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & VM14K & CMExam \\
+\midrule
+Retrieval passages & 37{,}248 & 49{,}974 \\
+Evidence tokens, mean / max & 749 / 1{,}339 & 808 / 1{,}292 \\
+Gold option text in evidence & 10.6\% & 12.1\% \\
+Distractor text in evidence & 7.8\% & 8.0\% \\
+Precision@3 / hit@3 (50 questions) & 14\% / 26\% & -- \\
+\midrule
+KG entities / edges & 11{,}973 / 20{,}821 & 22{,}307 / 247{,}151 \\
+Linked by string match & 80.1\% & 64.4\% \\
+\quad + embedding fallback & 93.4\% & 84.0\% \\
+Gold option linked & 23.9\% & 24.0\% \\
+Edge from question to option & 3.2\% & 10.0\% \\
+No edge at all & 6.6\% & 17.6\% \\
+Edges per question, mean & 13.6 & 18.1 \\
+\bottomrule
+\end{tabular}
+\caption{Evidence given to the RAG and KG experts (\texttt{results/rag\_stats.json},
+\texttt{results/kg\_stats.json}). ``Text in evidence'': the option occurs verbatim in the three
+passages, over options of at least four characters. Precision@3: share of retrieved passages that
+state a fact needed to choose or exclude an option; hit@3: questions with at least one such passage.
+Relevance was judged by an LLM (Claude) against that rubric. \todo{P}{review the 150 labels in
+\texttt{data/processed/retrieval\_label\_vm14k\_eval.csv}, then rerun \texttt{eval\_retrieval.py score}}}
+\label{tab:ragkg}
+\end{table}
+
+\textbf{Corpora.} A ViMedAQA passage is one section of a disease, drug or body-part article; a
+ViHealthQA or \texttt{vietnamese-medical-qa} passage is a question with its answer, without greetings
+and sign-offs. Passages longer than 512 tokens are truncated for embedding. The leakage filter removes a passage that
+contains half of the word 8-grams (Vietnamese; character 8-grams for Chinese) of a test question. A
+short question shares its few 8-grams with ordinary drug leaflets, so for those the passage must also
+contain two of the options, as a copied exam item would. The one Chinese passage it removed was an
+encyclopedia answer that states the answer to a CMExam question.
+Retrieval finds the topic more often than the fact (Table~\ref{tab:ragkg}). The passages are
+written for patients. A question on the order in which milk teeth erupt retrieves the incisor,
+canine and dentition sections of ViMedAQA, and none of them gives the order. A question on the
+routes by which bacteria reach the dental pulp retrieves passages on dentin and pulp anatomy.
+
+\textbf{Vietnamese KG.} Qwen3-4B (Q4\_K\_M, no thinking) read each of the 609 disease and 442 drug
+articles once (at most 3{,}000 characters) and returned JSON. For a disease it gave names, symptoms, causes, tests,
+treatments, drugs, complications, specialty and prevention. For a drug it gave indications (stored as
+disease\,$\to$\,drug edges), contraindications and side effects. All 1{,}051 answers parsed. We dropped
+104 aliases that named another article (``Giang mai'' listed ``\vi{Lậu}''), and applied 31
+hand-written synonym groups (30 matched an entity). The graph is noisy: some treatments appear as drugs, and some edges hold
+generic phrases.
+
+\textbf{Example} (a question we wrote; real output). For ``\vi{Biến chứng nguy hiểm nhất của sốt xuất
+huyết là gì?}'' with options \vi{Sốc / Viêm gan / Viêm phổi / Suy thận}, the top passage is the
+ViMedAQA section on dengue shock syndrome. The KG context starts:
+
+{\small\noindent\vi{Thực thể liên kết: biến chứng nguy hiểm (câu hỏi); sốt xuất huyết (câu hỏi); Sốc
+(phương án A); Viêm gan (phương án B); viêm phổi (phương án C); Bệnh suy thận mạn (phương án D)\\
+sốt xuất huyết --- biến chứng --- Sốc; Tràn dịch màng bụng\\
+sốt xuất huyết --- triệu chứng --- Buồn nôn và ói mửa; Da xung huyết\\
+\dots}\par}
+
+\noindent The first line also shows a linking error: ``\vi{biến chứng nguy hiểm}'' is a node, because one
+extraction gave it as a complication.
