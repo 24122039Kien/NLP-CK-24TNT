@@ -8,7 +8,8 @@ from vicamec.data import MCQItem
 from vicamec.data.leakage import normalize
 from vicamec.embedding import TokenBudget
 from vicamec.experts.rag import (NO_DOCS, Retriever, answer_support, build_index, clean_text, dedup, doc_text,
-                                 docs_from_qa, docs_from_vimedaqa, docs_path_for, find_leaking_docs, format_context)
+                                 docs_from_qa, docs_from_vimedaqa, docs_path_for, find_leaking_docs, format_context,
+                                 label_metrics, split_context)
 
 pytest.importorskip("faiss")
 
@@ -108,3 +109,18 @@ def test_answer_support():
 
 def test_paths():
     assert str(docs_path_for("data/indexes/faiss_vi.index")).replace("\\", "/") == "data/indexes/docs_vi.jsonl"
+
+
+def test_split_context_gives_back_the_passages():
+    hits = [({"source": "vihealthqa", "title": "", "text": "Hỏi: a\n\nĐáp: b"}, 0.9),
+            ({"source": "vimedaqa", "title": "Lao", "text": "Lao lây qua đường hô hấp."}, 0.8)]
+    blocks = split_context(format_context(hits, "vi", TokenBudget()))
+    assert len(blocks) == 2 and blocks[0].startswith("[1] ") and blocks[1].startswith("[2] (ViMedAQA · Lao)")
+    assert "Đáp: b" in blocks[0] and split_context("") == []
+
+
+def test_label_metrics():
+    m = label_metrics({"q1": [1, 0, 0], "q2": [0, 0, 0], "q3": [0, 1, 1]})
+    assert m == {"questions": 3, "k": 3, "precision@3": round(3 / 9, 4), "hit@3": round(2 / 3, 4),
+                 "precision@1": round(1 / 3, 4)}
+

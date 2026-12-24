@@ -238,6 +238,24 @@ def format_context(hits: Sequence[tuple[dict, float]], lang: str, budget: TokenB
     return "\n\n".join(blocks)
 
 
+_BLOCK = re.compile(r"\n\n(?=\[\d+\] )")
+
+
+def split_context(context: str) -> list[str]:
+    """The passages of a format_context string, as the expert saw them ('[i] (source · title)\\ntext')."""
+    return _BLOCK.split(context) if context.strip() else []
+
+
+def label_metrics(labels: dict[str, list[int]]) -> dict:
+    """{question id: [0/1 per rank]} -> precision@k, hit@k, precision@1 (k = documents per question)."""
+    k = max(len(v) for v in labels.values())
+    n = len(labels)
+    return {"questions": n, "k": k,
+            f"precision@{k}": round(sum(sum(v) / k for v in labels.values()) / n, 4),
+            f"hit@{k}": round(sum(any(v) for v in labels.values()) / n, 4),
+            "precision@1": round(sum(v[0] for v in labels.values()) / n, 4)}
+
+
 def answer_support(item: MCQItem, context: str) -> dict:
     """Does the gold option's text appear in the retrieved text, and how many distractors do?
 
