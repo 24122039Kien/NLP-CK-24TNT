@@ -7,6 +7,8 @@ We adapt **CAMEC** (Wu et al., ACL 2026, [2026.acl-long.1781](Docs/2026.acl-long
 > **Status (2026-12-22):** evaluation sets, evaluation harness, baselines, judge loop, consensus and the end-to-end pipeline work. SFT, RAG/KG retrieval and the router are still stubs. See [Docs/implementation_plan.md](Docs/implementation_plan.md).
 > **Deadline:** report due 2026-12-31 (no seminar).
 
+> **Router update (2026-12-24)** — [Qwen3-0.6B training and evaluation](Docs/router.md) are complete. Both frozen splits have precomputed routes.
+
 ## Problem
 
 **Input:** a medical multiple-choice question in Vietnamese (or Chinese) with options A–E.
@@ -81,6 +83,10 @@ NLP-CK-24TNT/
 ├── results/               # metrics.json / *.csv per run
 └── report/                # ACL short-paper LaTeX source
 ```
+
+## Complexity router
+
+See [router results and instructions](Docs/router.md). After running `python scripts/prepare_eval.py`, use `python -m vicamec.router.routes` to restore both sets of expert assignments without retraining.
 
 ## Quick start
 
