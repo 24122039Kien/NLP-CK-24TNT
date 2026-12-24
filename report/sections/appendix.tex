@@ -24,7 +24,7 @@ Retrieval passages & 37{,}248 & 49{,}974 \\
 Evidence tokens, mean / max & 749 / 1{,}339 & 808 / 1{,}292 \\
 Gold option text in evidence & 10.6\% & 12.1\% \\
 Distractor text in evidence & 7.8\% & 8.0\% \\
-Precision@3 / hit@3 (50 questions) & 14\% / 26\% & -- \\
+Precision@3 / hit@3 (50 questions) & 15\% / 26\% & -- \\
 \midrule
 KG entities / edges & 11{,}973 / 20{,}821 & 22{,}307 / 247{,}151 \\
 Linked by string match & 80.1\% & 64.4\% \\
@@ -39,7 +39,8 @@ Edges per question, mean & 13.6 & 18.1 \\
 \texttt{results/kg\_stats.json}). ``Text in evidence'': the option occurs verbatim in the three
 passages, over options of at least four characters. Precision@3: share of retrieved passages that
 state a fact needed to choose or exclude an option; hit@3: questions with at least one such passage.
-Relevance was judged by an LLM (Claude) against that rubric. \todo{P}{review the 150 labels in
+Relevance was judged by an LLM (Claude) against that rubric, on the passages as the expert saw them;
+precision@1 is 18\%. \todo{P}{review the 150 labels in
 \texttt{data/processed/retrieval\_label\_vm14k\_eval.csv}, then rerun \texttt{eval\_retrieval.py score}}}
 \label{tab:ragkg}
 \end{table}
@@ -74,5 +75,9 @@ sốt xuất huyết --- biến chứng --- Sốc; Tràn dịch màng bụng\\
 sốt xuất huyết --- triệu chứng --- Buồn nôn và ói mửa; Da xung huyết\\
 \dots}\par}
 
-\noindent The first line also shows a linking error: ``\vi{biến chứng nguy hiểm}'' is a node, because one
-extraction gave it as a complication.
+\noindent The first line also shows two linking errors. ``\vi{biến chứng nguy hiểm}'' is a node, because one
+extraction gave it as a complication. Option~D links to ``\vi{Bệnh suy thận mạn}'' (chronic kidney disease):
+the article on kidney failure shared an alias with it, and the two were merged. The same merge misleads the KG
+expert on four VM14K questions that B1 answers correctly. Twenty nodes of the Vietnamese graph contain
+Chinese characters, because the model switched language while extracting. \texttt{Docs/rag\_kg\_errors.md}
+lists these and other retrieval and linking errors by question ID.

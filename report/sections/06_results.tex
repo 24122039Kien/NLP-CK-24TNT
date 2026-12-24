@@ -81,4 +81,6 @@ time, against 53.9\%. Only 26\% of 50 labelled questions get a useful passage (A
 model mostly follows passages that miss the point. The KG expert is lower still (43.4 and 62.6; $p\le0.004$
 against B1 and B2). On the 66 VM14K questions where no entity was linked, its context is empty and it still scores
 37.9\% against 53.0\% for B1. This suggests that its prompt, which asks for a short argument from graph relations,
-also costs accuracy.
+also costs accuracy. When the graph does connect the question to an option (32 VM14K questions), the edge usually
+points to a wrong option (22), and in 12 of the 17 it then gets wrong the model picks that option: a true
+relation is read as the answer.
