@@ -1,10 +1,23 @@
 % Owner: Phat
 \section{Related Work}
 
-\todo{P}{0.3 page. Medical LLMs and RAG; multi-agent systems such as MedAgents \citep{tang2023medagents};
-Vietnamese resources: VM14K, ViMedAQA \citep{tran2024vimedaqa}. The paragraph below is a draft by K.}
+\textbf{Retrieval for medical QA.} Retrieval-augmented generation adds external evidence to the
+prompt at inference time \citep{lewis2020rag}. On medical QA its benefit depends on the corpus and
+the retriever as much as on the reader \citep{xiong2024medrag}, and graph-based retrieval organises
+the evidence as entities and relations \citep{wu2024medgraphrag}. CAMEC \citep{wu2026camec} uses
+both, as separate experts: dense retrieval over Huatuo question--answer pairs
+\citep{li2023huatuo26m} and a Chinese medical knowledge graph (KG).
+
+\textbf{Multi-agent reasoning.} MedAgents \citep{tang2023medagents} lets role-played specialists
+discuss a question in turn. CAMEC runs its experts in parallel, picks them by predicted complexity
+and lets a judge arbitrate.
 
 \textbf{LLM as a judge.} Strong models can grade answers with reasonable agreement with humans
 \citep{zheng2023judging}, but models prefer their own generations \citep{panickssery2024self} and
 often fail to correct their own reasoning without external feedback \citep{huang2024selfcorrect}.
 Both findings concern CAMEC directly, because its experts and its judge are the same model.
+
+\textbf{Vietnamese resources.} VM14K \citep{nguyen2025vm14k} is a multiple-choice medical benchmark
+with difficulty and specialty labels. ViMedAQA \citep{tran2024vimedaqa} and ViHealthQA
+\citep{nguyen2022spbertqa} are open question-answering collections; we use them as the retrieval
+corpus and as the source of our KG, since we know of no public Vietnamese medical KG.

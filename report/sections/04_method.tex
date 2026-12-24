@@ -36,7 +36,20 @@ Figure~\ref{fig:pipeline} shows the pipeline.
 
 \textbf{Experts.} The three experts use the CAMEC prompts, translated into Vietnamese. We add a
 final line ``\vi{Đáp án: X}'' because the original prompts ask for a free-form diagnosis and do not say
-how it becomes an option. \todo{P}{retrieval corpus and index; KG construction, entity linking, coverage.}
+how it becomes an option.
+The RAG expert embeds the question with its options using Qwen3-Embedding-0.6B
+\citep{zhang2025qwen3embedding} and takes the three nearest passages from an exact inner-product FAISS
+index \citep{johnson2017faiss}. Each passage is cut to 420 tokens, so the evidence averages 749 tokens on
+VM14K and 808 on CMExam. CAMEC does not say how entities are linked or how far the subgraph reaches.
+The KG expert links the question and every option by greedy longest match of entity names and aliases
+over syllables (Vietnamese) or characters (Chinese). A lone Vietnamese syllable is linked only if it
+is a disease name such as \vi{sốt} (fever), because most are common words (\vi{cơ}, \vi{phổi}).
+When nothing matches, we take the nearest entity name by embedding if the cosine is at least 0.8 and
+the two share two syllables or characters. Without that second condition, fragments such as \vi{con}
+matched unrelated entities. We keep at most 30 edges within one hop. Edges that join a question entity
+to an option entity come first. After them the linked entities take turns, and each entity keeps at most five
+incoming edges per relation, so a common symptom cannot fill the context with the diseases that
+list it.
 
 \textbf{Judge loop.} The judge returns correctness, completeness and safety in $[0,10]$ and short
 feedback for each report $R_e$, and $S_e$ is their weighted sum (0.6/0.2/0.2). If $\max_e S_e<\tau=8$, all

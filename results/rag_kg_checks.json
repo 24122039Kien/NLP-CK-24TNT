@@ -1,0 +1,136 @@
+{
+  "vm14k_eval": {
+    "ids": 1000,
+    "same_as_29dba0b": true,
+    "eval_file_same_order": true,
+    "context_rag": {
+      "rows": 1000,
+      "unique": 1000,
+      "same_order": true,
+      "missing": 0,
+      "extra": 0,
+      "empty_context": 0,
+      "mean_chars": 2498.3,
+      "sha256": "b87c77da12c4c7c11a18b2615172a470dd719a938c5ef24fb4ed95959354c140",
+      "b3_rag": {
+        "same_ids": true,
+        "duplicates": 0,
+        "context_unchanged_since_run": true
+      }
+    },
+    "context_kg": {
+      "rows": 1000,
+      "unique": 1000,
+      "same_order": true,
+      "missing": 0,
+      "extra": 0,
+      "empty_context": 0,
+      "mean_chars": 563.7,
+      "no_entity_rows": 66,
+      "sha256": "789f0877bfb829a258b2abb85295af1d357c69b1c9800299447b69f4482b0197",
+      "kg_only": {
+        "same_ids": true,
+        "duplicates": 0,
+        "context_unchanged_since_run": true
+      }
+    },
+    "corpus_recheck": {
+      "documents": 37248,
+      "flagged_questions": 3,
+      "flags": {
+        "9a2169b0c11d426caba7516c9851b4fd": {
+          "ngram_ratio": 0.5,
+          "documents_sharing_an_8gram": 16,
+          "max_options_in_one_document": 0,
+          "verdict": "shared phrase, kept"
+        },
+        "306c7353aa324cc7a526c40e90209b83": {
+          "ngram_ratio": 1.0,
+          "documents_sharing_an_8gram": 1,
+          "max_options_in_one_document": 1,
+          "verdict": "shared phrase, kept"
+        },
+        "fd88d08543004fbc8b909be62311a61d": {
+          "ngram_ratio": 0.5,
+          "documents_sharing_an_8gram": 1,
+          "max_options_in_one_document": 0,
+          "verdict": "shared phrase, kept"
+        }
+      },
+      "possible_copies": 0
+    }
+  },
+  "cmexam_eval": {
+    "ids": 500,
+    "same_as_29dba0b": true,
+    "eval_file_same_order": true,
+    "context_rag": {
+      "rows": 500,
+      "unique": 500,
+      "same_order": true,
+      "missing": 0,
+      "extra": 0,
+      "empty_context": 0,
+      "mean_chars": 1168.2,
+      "sha256": "a8021357f4539baed84ae28b8fb4fb961e173cf7cb69a350c3a1bb19eae4f9e6",
+      "b3_rag": {
+        "same_ids": true,
+        "duplicates": 0,
+        "context_unchanged_since_run": true
+      }
+    },
+    "context_kg": {
+      "rows": 500,
+      "unique": 500,
+      "same_order": true,
+      "missing": 0,
+      "extra": 0,
+      "empty_context": 0,
+      "mean_chars": 286.0,
+      "no_entity_rows": 80,
+      "sha256": "0fb0bc2bfc1e2f81b4ad10969227a40a5be1e383ba11dfcee1c53ebf394eace0",
+      "kg_only": {
+        "same_ids": true,
+        "duplicates": 0,
+        "context_unchanged_since_run": true
+      }
+    },
+    "corpus_recheck": {
+      "documents": 49974,
+      "flagged_questions": 5,
+      "flags": {
+        "cmexam-test-992": {
+          "ngram_ratio": 1.0,
+          "documents_sharing_an_8gram": 1,
+          "max_options_in_one_document": 0,
+          "verdict": "shared phrase, kept"
+        },
+        "cmexam-test-6665": {
+          "ngram_ratio": 0.8,
+          "documents_sharing_an_8gram": 3,
+          "max_options_in_one_document": 0,
+          "verdict": "shared phrase, kept"
+        },
+        "cmexam-test-3266": {
+          "ngram_ratio": 1.0,
+          "documents_sharing_an_8gram": 3,
+          "max_options_in_one_document": 0,
+          "verdict": "shared phrase, kept"
+        },
+        "cmexam-test-3818": {
+          "ngram_ratio": 0.5,
+          "documents_sharing_an_8gram": 9,
+          "max_options_in_one_document": 0,
+          "verdict": "shared phrase, kept"
+        },
+        "cmexam-test-4300": {
+          "ngram_ratio": 0.5,
+          "documents_sharing_an_8gram": 10,
+          "max_options_in_one_document": 1,
+          "verdict": "shared phrase, kept"
+        }
+      },
+      "possible_copies": 0
+    }
+  }
+}

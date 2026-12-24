@@ -8,7 +8,18 @@ specialty (337 easy, 559 medium, 97 challenging, 7 hard). Random guessing gives 
 options. The other Hugging Face copy that offers a ``train'' split contains the same questions, so we did not train
 on it. The Chinese reference is \textbf{500} questions from the CMExam test set \citep{liu2023cmexam}.
 
-\textbf{Training and retrieval data.} \todo{Đ/H/P}{SFT, RAG and KG data; overlap check against both test sets.}
+\textbf{Training and retrieval data.} \todo{Đ/H}{SFT data; overlap check against both test sets.}
+The Vietnamese retrieval corpus has 37{,}248 passages from ViMedAQA \citep{tran2024vimedaqa}, ViHealthQA
+\citep{nguyen2022spbertqa} and the \texttt{vietnamese-medical-qa} set. The Chinese corpus is a random
+50{,}000 encyclopedia answers from Huatuo-26M \citep{li2023huatuo26m}. We removed 43 duplicates and
+every passage that shares long word or character $n$-grams with a test question and its options: none
+in Vietnamese, one in Chinese. The Chinese KG is \texttt{medical.json} of QASystemOnMedicalKG
+\citep{liu2018qasystem}. Its 8{,}808 diseases, 5{,}998 symptoms and 3{,}828 drugs are the counts CAMEC
+reports, so we take it to be their graph. We keep eight relation types (22{,}307 entities, 247{,}151 edges).
+We know of no public Vietnamese medical KG, so Qwen3-4B extracted triples from the 1{,}051 disease
+and drug articles of ViMedAQA (11{,}973 entities, 20{,}821 edges, ten relation types; Appendix~\ref{app:ragkg}).
+String matching links an entity in 80\% of VM14K and 64\% of CMExam questions (93\% and 84\% with the
+embedding fallback), but the gold option is linked in only 24\% of both.
 
 \textbf{Systems.} B1: Qwen3-4B answers directly. B2: the CoT expert alone. B3: the RAG expert alone.
 B2\,+\,judge loop: the CoT expert with scoring and up to three revisions.

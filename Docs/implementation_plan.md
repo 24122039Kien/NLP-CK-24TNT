@@ -97,7 +97,7 @@ Ký hiệu: **[K]** Kiên, **[H]** Huy, **[P]** Phát, **[Đ]** Đăng. Ngày l�
 **1c. Baseline** [K]
 - [x] B1: Qwen3-4B zero-shot, trả lời thẳng. *(`local-q4`; fp16 chưa)*
 - [x] B2: Qwen3-4B + CoT (prompt CoT của bài báo, dịch sang tiếng Việt). *(`local-q4`; fp16 chưa)*
-- [ ] B3: Qwen3-4B + RAG đơn (không judge). Chạy được khi xong GĐ 3.
+- [x] B3: Qwen3-4B + RAG đơn (không judge). Chạy được khi xong GĐ 3. *(23/12, `local-q4`: VM14K 48,0%, CMExam 64,8%; bản fp16 chưa chạy)*
 - [ ] Chạy B1, B2 trên cả VM14K-eval và CMExam-500. *Bản 4-bit xong 22/12 (số ở §8). Còn bản fp16 trên Kaggle.*
 
 **Đầu ra:** có số baseline trước 21/12. Đây là "lưới an toàn": nếu các phần sau trễ, vẫn có kết quả để viết báo cáo.
@@ -127,24 +127,27 @@ Ký hiệu: **[K]** Kiên, **[H]** Huy, **[P]** Phát, **[Đ]** Đăng. Ngày l�
 ### GĐ 3 — Chuyên gia RAG và KG (19–23/12) · [P]
 
 **3a. RAG**
-- [ ] Gộp kho văn bản tiếng Việt thành tài liệu dạng "câu hỏi + trả lời"; khử trùng lặp; bỏ các mục trùng với tập đánh giá (kết quả 1a).
-- [ ] Nhúng bằng Qwen3-Embedding-0.6B trên Kaggle; dựng FAISS `IndexFlatIP` (kho < 50k tài liệu) hoặc `IVFFlat` (nlist 1.024, nprobe 16, giống bài báo); lấy top-k=3.
-- [ ] Kho tiếng Trung (đối chứng): khoảng 50k mục huatuo_encyclopedia_qa, nhúng tương tự.
-- [ ] Đánh giá nhanh truy xuất: tự gán 50 câu VM14K-eval xem top-3 có tài liệu liên quan không (precision@3 thủ công).
-- [ ] `experts/rag.py`: xuất `context_rag_<split>.jsonl` (định dạng ở `data/README.md`). Prompt p_RAG đã có trong `prompts.py`.
+- [x] Gộp kho văn bản tiếng Việt thành tài liệu dạng "câu hỏi + trả lời"; khử trùng lặp; bỏ các mục trùng với tập đánh giá (kết quả 1a). *(22/12: 37.248 đoạn từ ViMedAQA, ViHealthQA, vietnamese-medical-qa; bỏ 18 trùng lặp, 0 rò rỉ)*
+- [x] Nhúng bằng Qwen3-Embedding-0.6B trên Kaggle; dựng FAISS `IndexFlatIP` (kho < 50k tài liệu) hoặc `IVFFlat` (nlist 1.024, nprobe 16, giống bài báo); lấy top-k=3. *(chạy trên laptop RTX 4060; notebook 03 chạy lại được trên Kaggle)*
+- [x] Kho tiếng Trung (đối chứng): khoảng 50k mục huatuo_encyclopedia_qa, nhúng tương tự. *(49.974 đoạn; bỏ 25 trùng lặp, 1 rò rỉ)*
+- [x] Đánh giá nhanh truy xuất: tự gán 50 câu VM14K-eval xem top-3 có tài liệu liên quan không (precision@3 thủ công). *(24/12, nhãn máy gán trên đúng đoạn văn chuyên gia thấy: precision@3 0,147, hit@3 0,26, precision@1 0,18. Nhãn do Claude gán theo tiêu chí trong `scripts/eval_retrieval.py`, cột `relevant_machine`)*
+- [ ] Phát rà thủ công 150 dòng trong `data/processed/retrieval_label_vm14k_eval.csv` (sửa cột `relevant`, ghi lý do ở `note`), rồi chạy `python scripts/eval_retrieval.py score --split vm14k_eval --reviewer "Phát"`. Lệnh này ghi số nhãn đã sửa và tách kết quả máy gán với kết quả người rà trong `results/rag_stats.json`. *(hạn 25/12 theo `PHAN_CONG.md`)*
+- [x] Đối chiếu ID của 4 tệp ngữ cảnh và dự đoán B3/KG với commit dữ liệu `29dba0b` trước lượt chạy 27/12: `scripts/check_rag_kg.py` → `results/rag_kg_checks.json`. *(24/12: đạt hết, không cần chạy lại)*
+- [x] Ví dụ truy xuất và liên kết thực thể sai cho Kiên và Đăng: `Docs/rag_kg_errors.md`. *(24/12)*
+- [x] `experts/rag.py`: xuất `context_rag_<split>.jsonl` (định dạng ở `data/README.md`). Prompt p_RAG đã có trong `prompts.py`.
 
 **3b. KG**
-- [ ] Bên Trung: kiểm tra nguồn KG công khai mà bài báo có vẻ dùng. Số liệu 8.808 bệnh khớp với bộ `medical.json` của dự án QASystemOnMedicalKG, **cần xác minh**. Nếu đúng thì nạp thẳng vào NetworkX.
-- [ ] Bên Việt:
-  - trích bộ ba từ các tài liệu về bệnh trong ViMedAQA/ViHealthQA bằng API, prompt JSON;
-  - 8 loại quan hệ: `trieu_chung`, `nguyen_nhan`, `xet_nghiem`, `dieu_tri`, `thuoc`, `bien_chung`, `chuyen_khoa`, `phong_ngua`;
-  - mục tiêu ~2.000–3.000 thực thể bệnh;
+- [x] Bên Trung: kiểm tra nguồn KG công khai mà bài báo có vẻ dùng. Số liệu 8.808 bệnh khớp với bộ `medical.json` của dự án QASystemOnMedicalKG, **cần xác minh**. Nếu đúng thì nạp thẳng vào NetworkX. *(đã xác minh: 8.808 bệnh, 5.998 triệu chứng, 3.828 thuốc, đúng như phụ lục D.2)*
+- [x] Bên Việt:
+  - trích bộ ba từ các tài liệu về bệnh trong ViMedAQA/ViHealthQA bằng API, prompt JSON; *(chưa có API key nên dùng Qwen3-4B Q4 chạy local qua Ollama; 609 bài bệnh + 442 bài thuốc của ViMedAQA, 0 lỗi. Notebook 03 cho phép chạy lại bằng DeepSeek)*
+  - 8 loại quan hệ: `trieu_chung`, `nguyen_nhan`, `xet_nghiem`, `dieu_tri`, `thuoc`, `bien_chung`, `chuyen_khoa`, `phong_ngua`; *(thêm `chong_chi_dinh`, `tac_dung_phu` từ bài thuốc)*
+  - mục tiêu ~2.000–3.000 thực thể bệnh; *(2.094 thực thể bệnh, tổng 11.973 thực thể, 20.821 cạnh)*
   - chuẩn hóa tên thực thể (viết thường, bỏ khoảng trắng thừa) và dựng từ điển bí danh.
-- [ ] Liên kết thực thể: khớp chuỗi dài nhất trên câu hỏi; nếu không khớp được thì tìm thực thể gần nhất bằng embedding (cosine > 0.8). Mở rộng đồ thị con bán kính r=1 rồi chuyển thành văn bản (tối đa 30 cạnh).
-- [ ] Ghi thống kê KG (số thực thể, số quan hệ, độ phủ: % câu đánh giá liên kết được ≥ 1 thực thể).
-- [ ] `experts/kg.py`: xuất `context_kg_<split>.jsonl`. Prompt p_KG đã có trong `prompts.py`.
+- [x] Liên kết thực thể: khớp chuỗi dài nhất trên câu hỏi; nếu không khớp được thì tìm thực thể gần nhất bằng embedding (cosine > 0.8). Mở rộng đồ thị con bán kính r=1 rồi chuyển thành văn bản (tối đa 30 cạnh). *(khớp cả câu hỏi lẫn phương án; ngưỡng 0.8 một mình cho nhiều liên kết sai nên thêm điều kiện chung ≥ 2 âm tiết/chữ, xem docstring `experts/kg.py`)*
+- [x] Ghi thống kê KG (số thực thể, số quan hệ, độ phủ: % câu đánh giá liên kết được ≥ 1 thực thể). *(`results/kg_stats.json`)*
+- [x] `experts/kg.py`: xuất `context_kg_<split>.jsonl`. Prompt p_KG đã có trong `prompts.py`.
 
-**Đầu ra:** `faiss_vi.index`, `faiss_zh.index`, `kg_vi.gpickle`, `kg_zh.gpickle`; hai chuyên gia chạy được trên 20 câu mẫu.
+**Đầu ra:** `faiss_vi.index`, `faiss_zh.index`, `kg_vi.json.gz`, `kg_zh.json.gz` (JSON nén thay cho gpickle: nạp pickle có thể chạy mã); hai chuyên gia chạy được trên 20 câu mẫu.
 **Rủi ro:** độ phủ KG tiếng Việt thấp → vẫn giữ nguyên chuyên gia KG; đưa độ phủ vào phân tích như một hạn chế (đúng như mục Limitations của bài báo).
 
 ### GĐ 4 — Router theo độ phức tạp (19–23/12) · [Đ]
@@ -267,10 +270,12 @@ Nguyên tắc: **có số trước, đẹp sau.** Mỗi giai đoạn xong phải
 ## 7. Câu hỏi còn mở
 
 - [ ] Mã đề tài `<LMxx>`. Điền vào README và báo cáo.
-- [ ] MSSV và họ tên đầy đủ của Phát cho trang tên báo cáo.
+- [ ] MSSV và họ tên đầy đủ của Phát cho trang tên báo cáo. *(MSSV: 24122046; còn thiếu họ tên đầy đủ)*
 - [x] VM14K: bản chuẩn là `AnonymouseV/VM14K`, không có split train (bản kia chỉ chia lại cùng dữ liệu).
 - [ ] VM14K: giấy phép dữ liệu chưa xác nhận được (repo HF không gắn thẻ). Khi nộp Drive, chỉ kèm danh sách id + script cho tới khi rõ.
 - [ ] Thầy có yêu cầu nộp kèm GitHub không, hay chỉ cần Drive?
+- [ ] Câu VM14K-eval `cb7ed068f479459e835fb25420f9efcc` có phần câu hỏi chỉ là "xxcfd" (câu hỏng). Giữ hay bỏ khỏi tập đánh giá? (Kiên quyết; bỏ thì phải chạy lại mọi baseline)
+- [ ] Câu VM14K-eval `f92b91f7d9974a5493df8fff7f6d76b4` là câu ngữ pháp tiếng Anh, không thuộc y khoa. Cùng câu hỏi như trên (Kiên quyết)
 
 ## 8. Nhật ký
 
@@ -284,3 +289,11 @@ Nguyên tắc: **có số trước, đẹp sau.** Mỗi giai đoạn xong phải
 | 22/12 | Kiểm tra trích đáp án | B1: 1 câu không trích được (VM14K); B2: 0 câu, 0 bị cắt; B2 + judge: 5 câu vì sau khi sửa mô hình từ chối chọn |
 | 22/12 | Báo cáo LaTeX: bản nháp các mục của Kiên, có Abstract, §6, §7 | 4 trang kể cả tài liệu tham khảo; các chỗ `\todo` còn chờ số của cả nhóm |
 | 22/12 | **Trễ so với kế hoạch khoảng 3–4 ngày** | Baseline fp16, SFT, RAG/KG, router chưa có. Các điểm cắt 23/12 và 25/12 ở §4 cần xem lại |
+| 22/12 | GĐ 3a RAG (Phát) | Kho vi 37.248 đoạn, zh 49.974 đoạn; Qwen3-Embedding-0.6B + FAISS FlatIP; ngữ cảnh trung bình 749 token (VM14K), 808 (CMExam). Văn bản phương án đúng có trong ngữ cảnh 10,6% / 12,1% số câu, phương án sai 7,8% / 8,0% |
+| 22/12 | GĐ 3b KG (Phát) | zh: `medical.json`, 22.307 thực thể, 247.151 cạnh. vi: 11.973 thực thể, 20.821 cạnh. Liên kết được (chuỗi / thêm embedding): VM14K 80,1% / 93,4%, CMExam 64,4% / 84,0%; phương án đúng được liên kết 24% |
+| 22/12 | Smoke test 20 câu (`local-q4`, Phát) | B3 (RAG) và KG-only chạy hết pipeline trên cả hai tập: 20/20 trích được đáp án, 0 bị cắt. Chưa chạy đủ 1.000/500 câu |
+| 23/12 | B3 và KG-only đủ 1.000/500 câu (`local-q4`, Phát) | VM14K: B3 48,0%, KG 43,4%; CMExam: B3 64,8%, KG 62,6%. Đều thấp hơn B1 (p ≤ 0,02). RAG giúp khi tài liệu chứa đáp án (61,5% so với 51,0% của B1 trên 96 câu) và hại khi không chứa (46,8% so với 53,9%). B1/B2 chạy lại cùng ngày để kiểm định ghép cặp: 52,5/69,4 và 51,3/68,6 (B2 CMExam lệch 1,8 điểm so với 22/12 vì Ollama không tất định với câu trả lời dài) |
+| 23/12 | Precision@3 truy xuất (Phát) | 50 câu VM14K: precision@3 0,14, hit@3 0,26, precision@1 0,16. Nhãn do Claude gán, chờ Phát rà lại |
+| 24/12 | Đối chiếu ID trước lượt chạy 27/12 (Phát, theo `PHAN_CONG.md`) | `data/splits` giống hệt giữa `b0ff20d` và `29dba0b`. 4 tệp ngữ cảnh đủ 1.000/500 dòng, đúng thứ tự, không thiếu, thừa, trùng hay rỗng. Dự đoán B3/KG phủ đủ ID. Ngữ cảnh tạo ngày 22/12, trước lượt chạy 23/12, nên không cần chạy lại. Rà lại rò rỉ theo quy tắc của nhóm (`find_leaks`): vi 3 câu, zh 5 câu bị đánh dấu, đều chỉ chung cụm từ (≤ 1 phương án trong một tài liệu), nên giữ nguyên kho |
+| 24/12 | Bảng gán nhãn precision@3 (Phát) | Bảng cũ cắt tài liệu ở 1.200 ký tự, trong khi chuyên gia thấy tới 420 token (29 dòng bị ảnh hưởng). Đã dựng lại bảng với đúng đoạn văn chuyên gia thấy, tách cột máy gán và cột người rà. Máy gán: precision@3 0,147, hit@3 0,26, precision@1 0,18 (1 nhãn đổi 0→1). Người rà: chưa có |
+| 24/12 | Ví dụ lỗi RAG/KG (Phát) | `Docs/rag_kg_errors.md`. Lỗi mới: bài "Suy thận" bị gộp vào "Bệnh suy thận mạn" qua bí danh chung (4 câu B1 đúng, KG sai); 20 nút KG tiếng Việt lẫn chữ Hán (31 ngữ cảnh VM14K). Khi KG có cạnh câu hỏi–phương án (32 câu VM14K), 22 câu cạnh trỏ tới phương án sai; trong 17 câu KG sai, KG chọn đúng phương án có cạnh ở 12 câu |
