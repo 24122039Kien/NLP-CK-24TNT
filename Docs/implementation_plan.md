@@ -130,7 +130,10 @@ Ký hiệu: **[K]** Kiên, **[H]** Huy, **[P]** Phát, **[Đ]** Đăng. Ngày l�
 - [x] Gộp kho văn bản tiếng Việt thành tài liệu dạng "câu hỏi + trả lời"; khử trùng lặp; bỏ các mục trùng với tập đánh giá (kết quả 1a). *(22/12: 37.248 đoạn từ ViMedAQA, ViHealthQA, vietnamese-medical-qa; bỏ 18 trùng lặp, 0 rò rỉ)*
 - [x] Nhúng bằng Qwen3-Embedding-0.6B trên Kaggle; dựng FAISS `IndexFlatIP` (kho < 50k tài liệu) hoặc `IVFFlat` (nlist 1.024, nprobe 16, giống bài báo); lấy top-k=3. *(chạy trên laptop RTX 4060; notebook 03 chạy lại được trên Kaggle)*
 - [x] Kho tiếng Trung (đối chứng): khoảng 50k mục huatuo_encyclopedia_qa, nhúng tương tự. *(49.974 đoạn; bỏ 25 trùng lặp, 1 rò rỉ)*
-- [x] Đánh giá nhanh truy xuất: tự gán 50 câu VM14K-eval xem top-3 có tài liệu liên quan không (precision@3 thủ công). *(23/12: precision@3 0,14, hit@3 0,26. Nhãn do Claude gán theo tiêu chí trong `scripts/eval_retrieval.py`; **Phát cần rà lại** 150 dòng trong `data/processed/retrieval_label_vm14k_eval.csv` rồi chạy lại `score`)*
+- [x] Đánh giá nhanh truy xuất: tự gán 50 câu VM14K-eval xem top-3 có tài liệu liên quan không (precision@3 thủ công). *(24/12, nhãn máy gán trên đúng đoạn văn chuyên gia thấy: precision@3 0,147, hit@3 0,26, precision@1 0,18. Nhãn do Claude gán theo tiêu chí trong `scripts/eval_retrieval.py`, cột `relevant_machine`)*
+- [ ] Phát rà thủ công 150 dòng trong `data/processed/retrieval_label_vm14k_eval.csv` (sửa cột `relevant`, ghi lý do ở `note`), rồi chạy `python scripts/eval_retrieval.py score --split vm14k_eval --reviewer "Phát"`. Lệnh này ghi số nhãn đã sửa và tách kết quả máy gán với kết quả người rà trong `results/rag_stats.json`. *(hạn 25/12 theo `PHAN_CONG.md`)*
+- [x] Đối chiếu ID của 4 tệp ngữ cảnh và dự đoán B3/KG với commit dữ liệu `29dba0b` trước lượt chạy 27/12: `scripts/check_rag_kg.py` → `results/rag_kg_checks.json`. *(24/12: đạt hết, không cần chạy lại)*
+- [x] Ví dụ truy xuất và liên kết thực thể sai cho Kiên và Đăng: `Docs/rag_kg_errors.md`. *(24/12)*
 - [x] `experts/rag.py`: xuất `context_rag_<split>.jsonl` (định dạng ở `data/README.md`). Prompt p_RAG đã có trong `prompts.py`.
 
 **3b. KG**
@@ -272,6 +275,7 @@ Nguyên tắc: **có số trước, đẹp sau.** Mỗi giai đoạn xong phải
 - [ ] VM14K: giấy phép dữ liệu chưa xác nhận được (repo HF không gắn thẻ). Khi nộp Drive, chỉ kèm danh sách id + script cho tới khi rõ.
 - [ ] Thầy có yêu cầu nộp kèm GitHub không, hay chỉ cần Drive?
 - [ ] Câu VM14K-eval `cb7ed068f479459e835fb25420f9efcc` có phần câu hỏi chỉ là "xxcfd" (câu hỏng). Giữ hay bỏ khỏi tập đánh giá? (Kiên quyết; bỏ thì phải chạy lại mọi baseline)
+- [ ] Câu VM14K-eval `f92b91f7d9974a5493df8fff7f6d76b4` là câu ngữ pháp tiếng Anh, không thuộc y khoa. Cùng câu hỏi như trên (Kiên quyết)
 
 ## 8. Nhật ký
 
@@ -290,3 +294,6 @@ Nguyên tắc: **có số trước, đẹp sau.** Mỗi giai đoạn xong phải
 | 22/12 | Smoke test 20 câu (`local-q4`, Phát) | B3 (RAG) và KG-only chạy hết pipeline trên cả hai tập: 20/20 trích được đáp án, 0 bị cắt. Chưa chạy đủ 1.000/500 câu |
 | 23/12 | B3 và KG-only đủ 1.000/500 câu (`local-q4`, Phát) | VM14K: B3 48,0%, KG 43,4%; CMExam: B3 64,8%, KG 62,6%. Đều thấp hơn B1 (p ≤ 0,02). RAG giúp khi tài liệu chứa đáp án (61,5% so với 51,0% của B1 trên 96 câu) và hại khi không chứa (46,8% so với 53,9%). B1/B2 chạy lại cùng ngày để kiểm định ghép cặp: 52,5/69,4 và 51,3/68,6 (B2 CMExam lệch 1,8 điểm so với 22/12 vì Ollama không tất định với câu trả lời dài) |
 | 23/12 | Precision@3 truy xuất (Phát) | 50 câu VM14K: precision@3 0,14, hit@3 0,26, precision@1 0,16. Nhãn do Claude gán, chờ Phát rà lại |
+| 24/12 | Đối chiếu ID trước lượt chạy 27/12 (Phát, theo `PHAN_CONG.md`) | `data/splits` giống hệt giữa `b0ff20d` và `29dba0b`. 4 tệp ngữ cảnh đủ 1.000/500 dòng, đúng thứ tự, không thiếu, thừa, trùng hay rỗng. Dự đoán B3/KG phủ đủ ID. Ngữ cảnh tạo ngày 22/12, trước lượt chạy 23/12, nên không cần chạy lại. Rà lại rò rỉ theo quy tắc của nhóm (`find_leaks`): vi 3 câu, zh 5 câu bị đánh dấu, đều chỉ chung cụm từ (≤ 1 phương án trong một tài liệu), nên giữ nguyên kho |
+| 24/12 | Bảng gán nhãn precision@3 (Phát) | Bảng cũ cắt tài liệu ở 1.200 ký tự, trong khi chuyên gia thấy tới 420 token (29 dòng bị ảnh hưởng). Đã dựng lại bảng với đúng đoạn văn chuyên gia thấy, tách cột máy gán và cột người rà. Máy gán: precision@3 0,147, hit@3 0,26, precision@1 0,18 (1 nhãn đổi 0→1). Người rà: chưa có |
+| 24/12 | Ví dụ lỗi RAG/KG (Phát) | `Docs/rag_kg_errors.md`. Lỗi mới: bài "Suy thận" bị gộp vào "Bệnh suy thận mạn" qua bí danh chung (4 câu B1 đúng, KG sai); 20 nút KG tiếng Việt lẫn chữ Hán (31 ngữ cảnh VM14K). Khi KG có cạnh câu hỏi–phương án (32 câu VM14K), 22 câu cạnh trỏ tới phương án sai; trong 17 câu KG sai, KG chọn đúng phương án có cạnh ở 12 câu |
