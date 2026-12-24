@@ -1,0 +1,4 @@
+run,n,accuracy,ci_low,ci_high,easy,medium,challenging_hard,no_answer,calls,prompt_tokens,output_tokens,seconds,diff_vs_ref,only_this_right,only_ref_right,mcnemar_p
+b1_zeroshot,500,0.694,0.65,0.736,,,,0,1.0,141.65,3.6,0.14,0.0,0,0,1.0
+b2_cot,500,0.668,0.626,0.71,,,,0,1.0,279.65,169.174,1.221,-0.026,35,48,0.18746
+full__nosft__norouter__cot,500,0.668,0.628,0.712,,,,0,2.384,926.912,276.828,2.196,-0.026,35,48,0.18746

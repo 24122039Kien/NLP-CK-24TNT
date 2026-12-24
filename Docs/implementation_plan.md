@@ -63,40 +63,42 @@ Ký hiệu: **[K]** Kiên, **[H]** Huy, **[P]** Phát, **[Đ]** Đăng. Ngày l�
 
 ### GĐ 0 — Khởi động (17–18/12) · [K] chủ trì, cả nhóm
 
-- [ ] Tạo repo GitHub **private** `NLP-CK-24TNT` và mời Huy, Phát, Đăng làm collaborator.
-- [ ] Tạo khung thư mục như README, kèm `requirements.txt`, `.gitignore` (`.env`, `data/raw/`, `models/`, `*.safetensors`) và `.env.example`.
+- [ ] Tạo repo GitHub **private** `NLP-CK-24TNT` (xong 17/12) và mời Huy, Phát, Đăng làm collaborator.
+- [x] Tạo khung thư mục như README, kèm `requirements.txt`, `.gitignore` (`.env`, `data/raw/`, `models/`, `*.safetensors`) và `.env.example`.
 - [ ] Mỗi người tạo tài khoản Kaggle đã xác minh số điện thoại (khoảng 30 giờ GPU/tuần mỗi người) và một API key (DeepSeek hoặc Gemini) **chung cho nhóm, lưu trong `.env`**.
 - [ ] Đọc lại bài CAMEC §3 và phụ lục B (prompt). Mỗi người phải giải thích được phần mình làm.
-- [ ] Chốt định dạng dữ liệu chung `MCQItem`: `{id, lang, question, options{A..E}, answer, specialty, difficulty, source}`.
+- [x] Chốt định dạng dữ liệu chung `MCQItem`: `{id, lang, question, options{A..E}, answer, specialty, difficulty, source}`.
 
 **Đầu ra:** repo chạy được `pip install -r requirements.txt` và một notebook Kaggle mẫu load được Qwen3-4B.
 
 ### GĐ 1 — Dữ liệu và baseline (18–21/12) · [Đ] dữ liệu, [K] khung đánh giá
 
 **1a. Tải và chuẩn hóa dữ liệu** [Đ]
-- [ ] VM14K:
+- [x] VM14K (Kiên làm 22/12 vì baseline cần; `scripts/prepare_eval.py`):
   - kiểm tra 2 bản trên HF (`AnonymouseV/VM14K` và `lengocquangLAB/VM14K`), xem split nào thật sự công khai, giấy phép (CC BY-NC 4.0) và cột độ khó/chuyên khoa;
   - **tập đánh giá cố định**: 1.000 câu, lấy mẫu phân tầng theo mức khó và chuyên khoa, seed 42. Lưu danh sách id vào `data/splits/vm14k_eval.txt`;
-  - phần còn lại (nếu có split train): dùng làm dữ liệu gán nhãn router, **không** dùng cho SFT để tránh lệch phân phối.
-- [ ] CMExam: lấy 500 câu test (seed 42) làm tập đối chứng tiếng Trung.
+  - phần còn lại (9.847 câu, `data/processed/vm14k_pool.jsonl`): dùng làm dữ liệu gán nhãn router, **không** dùng cho SFT để tránh lệch phân phối;
+  - kết quả kiểm tra: `lengocquangLAB/VM14K` là **đúng 12.488 câu** của `AnonymouseV/VM14K`, chỉ chia lại 95/5. **Cấm dùng "train" của bản này để SFT**, vì nó chứa gần hết tập đánh giá.
+- [x] CMExam: lấy 500 câu test (seed 42) làm tập đối chứng tiếng Trung.
 - [ ] Kho văn bản tiếng Việt: ViMedAQA, ViHealthQA, hungnm/vietnamese-medical-qa. Ghi giấy phép từng bộ.
 - [ ] **Kiểm tra rò rỉ** (`src/vicamec/data/leakage.py`):
   - chuẩn hóa (bỏ dấu câu, viết thường) rồi so hash hoặc n-gram 8 giữa tập đánh giá và (dữ liệu SFT ∪ kho RAG ∪ dữ liệu router);
   - với tập đánh giá vs kho RAG: tìm câu gần trùng bằng embedding, cosine > 0.95;
   - loại các mục trùng và ghi số lượng vào báo cáo.
-- [ ] Bảng thống kê: số câu, độ dài trung bình, phân bố mức khó và chuyên khoa → `results/data_stats.csv`.
+- [x] Bảng thống kê: số câu, độ dài trung bình, phân bố mức khó và chuyên khoa → `results/data_stats.json` (tập đánh giá; còn thiếu dữ liệu SFT/RAG).
 
 **1b. Khung đánh giá** [K]
-- [ ] `eval/extract.py`: trích đáp án bằng regex `Đáp án:\s*([A-E])`, fallback chữ cái cuối cùng xuất hiện. Đếm **tỉ lệ trích thất bại**, vì đó cũng là lỗi cần báo cáo.
-- [ ] `eval/metrics.py`: accuracy tổng, theo mức khó, theo chuyên khoa; khoảng tin cậy 95% bằng bootstrap (1.000 lần lấy mẫu); McNemar test khi so hai hệ thống.
-- [ ] Mỗi lần chạy ghi `results/<run_id>/predictions.jsonl` (câu, đầu ra thô, đáp án trích, số token, thời gian) và `metrics.json`.
-- [ ] Chạy suy luận bằng **vLLM** trên Kaggle (T4, fp16), tắt chế độ thinking của Qwen3 trừ khi cấu hình bật.
+- [x] `eval/extract.py`: trích đáp án bằng regex `Đáp án:\s*([A-E])`, fallback chữ cái cuối cùng xuất hiện. Đếm **tỉ lệ trích thất bại**, vì đó cũng là lỗi cần báo cáo.
+- [x] `eval/metrics.py`: accuracy tổng, theo mức khó, theo chuyên khoa; khoảng tin cậy 95% bằng bootstrap (1.000 lần lấy mẫu); McNemar test khi so hai hệ thống.
+- [x] Mỗi lần chạy ghi `results/<setup>/<split>/<run>/predictions.jsonl` (câu, đầu ra thô, đáp án trích, số token, thời gian) và `metrics.json`.
+- [ ] Chạy suy luận bằng **vLLM** trên Kaggle (T4, fp16), tắt chế độ thinking của Qwen3 trừ khi cấu hình bật. *Code và notebook 01 đã viết, **chưa chạy thử trên Kaggle**.*
+- [x] Thêm backend **Ollama** chạy trên laptop (RTX 3050 6GB, Qwen3-4B 4-bit Q4_K_M) để có số sớm. Số 4-bit (`local-q4`) để riêng, **không trộn** với số fp16.
 
 **1c. Baseline** [K]
-- [ ] B1: Qwen3-4B zero-shot, trả lời thẳng.
-- [ ] B2: Qwen3-4B + CoT (prompt CoT của bài báo, dịch sang tiếng Việt).
+- [x] B1: Qwen3-4B zero-shot, trả lời thẳng. *(`local-q4`; fp16 chưa)*
+- [x] B2: Qwen3-4B + CoT (prompt CoT của bài báo, dịch sang tiếng Việt). *(`local-q4`; fp16 chưa)*
 - [ ] B3: Qwen3-4B + RAG đơn (không judge). Chạy được khi xong GĐ 3.
-- [ ] Chạy B1, B2 trên cả VM14K-eval và CMExam-500.
+- [ ] Chạy B1, B2 trên cả VM14K-eval và CMExam-500. *Bản 4-bit xong 22/12 (số ở §8). Còn bản fp16 trên Kaggle.*
 
 **Đầu ra:** có số baseline trước 21/12. Đây là "lưới an toàn": nếu các phần sau trễ, vẫn có kết quả để viết báo cáo.
 
@@ -129,7 +131,7 @@ Ký hiệu: **[K]** Kiên, **[H]** Huy, **[P]** Phát, **[Đ]** Đăng. Ngày l�
 - [ ] Nhúng bằng Qwen3-Embedding-0.6B trên Kaggle; dựng FAISS `IndexFlatIP` (kho < 50k tài liệu) hoặc `IVFFlat` (nlist 1.024, nprobe 16, giống bài báo); lấy top-k=3.
 - [ ] Kho tiếng Trung (đối chứng): khoảng 50k mục huatuo_encyclopedia_qa, nhúng tương tự.
 - [ ] Đánh giá nhanh truy xuất: tự gán 50 câu VM14K-eval xem top-3 có tài liệu liên quan không (precision@3 thủ công).
-- [ ] `experts/rag.py`: prompt p_RAG (bản tiếng Việt của phụ lục B.2) + yêu cầu trích dẫn [1]–[3] + `Đáp án: X`.
+- [ ] `experts/rag.py`: xuất `context_rag_<split>.jsonl` (định dạng ở `data/README.md`). Prompt p_RAG đã có trong `prompts.py`.
 
 **3b. KG**
 - [ ] Bên Trung: kiểm tra nguồn KG công khai mà bài báo có vẻ dùng. Số liệu 8.808 bệnh khớp với bộ `medical.json` của dự án QASystemOnMedicalKG, **cần xác minh**. Nếu đúng thì nạp thẳng vào NetworkX.
@@ -140,40 +142,40 @@ Ký hiệu: **[K]** Kiên, **[H]** Huy, **[P]** Phát, **[Đ]** Đăng. Ngày l�
   - chuẩn hóa tên thực thể (viết thường, bỏ khoảng trắng thừa) và dựng từ điển bí danh.
 - [ ] Liên kết thực thể: khớp chuỗi dài nhất trên câu hỏi; nếu không khớp được thì tìm thực thể gần nhất bằng embedding (cosine > 0.8). Mở rộng đồ thị con bán kính r=1 rồi chuyển thành văn bản (tối đa 30 cạnh).
 - [ ] Ghi thống kê KG (số thực thể, số quan hệ, độ phủ: % câu đánh giá liên kết được ≥ 1 thực thể).
-- [ ] `experts/kg.py`: prompt p_KG (phụ lục B.2) + `Đáp án: X`.
+- [ ] `experts/kg.py`: xuất `context_kg_<split>.jsonl`. Prompt p_KG đã có trong `prompts.py`.
 
 **Đầu ra:** `faiss_vi.index`, `faiss_zh.index`, `kg_vi.gpickle`, `kg_zh.gpickle`; hai chuyên gia chạy được trên 20 câu mẫu.
 **Rủi ro:** độ phủ KG tiếng Việt thấp → vẫn giữ nguyên chuyên gia KG; đưa độ phủ vào phân tích như một hạn chế (đúng như mục Limitations của bài báo).
 
 ### GĐ 4 — Router theo độ phức tạp (19–23/12) · [Đ]
 
-- [ ] Gán nhãn MCS bằng API: khoảng 3.000 câu tiếng Việt (VM14K ngoài tập đánh giá, hoặc kho MCQ khác) + 1.000 câu CMExam train, dùng prompt phụ lục B.1 (dịch sang tiếng Việt). Lưu cả 4 điểm thành phần và lời giải thích.
+- [ ] Gán nhãn MCS bằng API: khoảng 3.000 câu tiếng Việt (lấy từ `data/processed/vm14k_pool.jsonl`) + 1.000 câu CMExam train, dùng prompt phụ lục B.1 (dịch sang tiếng Việt). Lưu cả 4 điểm thành phần và lời giải thích.
 - [ ] Tính MCS = 0.3·f1 + 0.25·f2 + 0.25·f3 + 0.2·f4 → LOW (<1) / MEDIUM ([1,2)) / HIGH (≥2). Xem phân bố nhãn; nếu lệch nặng, ghi lại, không tự đổi ngưỡng.
 - [ ] Kiểm tra chất lượng nhãn: gán lại 100 câu lần 2 (hoặc bằng API khác), tính Cohen's κ.
 - [ ] Huấn luyện Qwen3-0.6B làm bộ phân loại 3 lớp (LoRA rank 8, max_len 512, 3 epoch, LR 1e-4, cross-entropy). Chia train/dev 90/10.
 - [ ] Báo cáo accuracy và macro-F1 của router trên dev. **Bài báo không báo cáo số này**, nên đây là điểm cộng phân tích.
-- [ ] Gán nhãn router cho cả VM14K-eval; so với cột độ khó có sẵn của VM14K (Spearman ρ, ma trận nhầm lẫn).
+- [ ] Gán nhãn router cho cả VM14K-eval (`router_vm14k_eval.jsonl`, định dạng ở `data/README.md`); so với cột độ khó của VM14K (Spearman ρ, ma trận nhầm lẫn) **và** với accuracy của B1 theo từng mức. Lưu ý: độ khó của VM14K phần lớn do GPT-4o / Gemini Flash gán, không phải nhãn độc lập.
 
 **Đầu ra:** adapter router + `results/router_eval.json`.
 **Phương án dự phòng:** nếu fine-tune lỗi, dùng trực tiếp nhãn API làm router "oracle" và ghi rõ.
 
 ### GĐ 5 — Judge và tích hợp pipeline (22–25/12) · [K]
 
-- [ ] `experts/cot.py`: prompt p_CoT (phụ lục B.2).
-- [ ] `judge/score.py`:
+- [x] `experts/cot.py`: prompt p_CoT (phụ lục B.2).
+- [x] `judge/score.py`:
   - prompt phụ lục B.3, đầu ra JSON;
   - parse chịu lỗi (dò JSON trong văn bản, thử lại tối đa 2 lần);
   - S = 0.6·đúng + 0.2·đủ + 0.2·an toàn.
-- [ ] `judge/loop.py`: Algorithm 1 của bài báo, với τ = 8, T_max = 3. Chuyên gia sửa báo cáo theo góp ý.
-- [ ] `judge/consensus.py`:
+- [x] `judge/loop.py`: Algorithm 1 của bài báo, với τ = 8, T_max = 3. Chuyên gia sửa báo cáo theo góp ý.
+- [x] `judge/consensus.py`:
   - (a) tổng hợp bằng LLM;
   - (b) bỏ phiếu có trọng số softmax(S).
   - Ghi cả hai đáp án vào predictions để so trong cùng một lần chạy.
-- [ ] `pipeline.py`:
+- [x] `pipeline.py`:
   - chạy theo lô bằng vLLM: mỗi vòng gom mọi câu đang chờ thành một batch, vì gọi tuần tự từng câu sẽ quá chậm;
   - hỗ trợ cờ `--no-router`, `--experts cot,rag,kg`, `--no-sft`, `--consensus llm|vote`;
   - ghi log số vòng, số token, thời gian cho mỗi câu.
-- [ ] Chạy thử 50 câu đầu đến cuối; ước lượng thời gian cho 1.000 câu.
+- [x] Chạy thử đầu đến cuối; ước lượng thời gian. *Đã chạy thẳng 1.500 câu với 1 chuyên gia (CoT) + judge: 82 phút trên laptop (đã có sẵn báo cáo CoT trong cache). Chưa chạy với RAG/KG/router.*
 
 **Đầu ra:** pipeline đầy đủ chạy được trên VM14K-eval.
 
@@ -260,13 +262,14 @@ Nguyên tắc: **có số trước, đẹp sau.** Mỗi giai đoạn xong phải
 
 1. **Bỏ phiếu có trọng số thay cho tổng hợp bằng LLM.** Với câu trắc nghiệm, "mệnh đề" ở công thức (14) của bài báo chính là đáp án được chọn. Tính trực tiếp thì tất định, không tốn lượt gọi LLM, và tránh trường hợp judge viết ra đáp án không chuyên gia nào chọn.
 2. **Đo chi phí thật.** Bài báo chỉ đếm số chuyên gia (giảm 22.5%). Nhóm đo thêm token và thời gian, tính cả các vòng judge.
-3. **Kiểm chứng router.** Báo cáo độ chính xác router và đối chiếu với nhãn độ khó độc lập của VM14K. Bài báo không có phần này.
+3. **Kiểm chứng router.** Báo cáo độ chính xác router và đối chiếu với nhãn độ khó của VM14K (phần lớn do LLM gán) và với accuracy của mô hình nền theo từng mức. Bài báo không có phần này.
 
 ## 7. Câu hỏi còn mở
 
 - [ ] Mã đề tài `<LMxx>`. Điền vào README và báo cáo.
 - [ ] MSSV và họ tên đầy đủ của Phát cho trang tên báo cáo.
-- [ ] VM14K: bản HF nào là chuẩn, có split train hay không, giấy phép có cho phép đặt dữ liệu lên Drive nộp bài không.
+- [x] VM14K: bản chuẩn là `AnonymouseV/VM14K`, không có split train (bản kia chỉ chia lại cùng dữ liệu).
+- [ ] VM14K: giấy phép dữ liệu chưa xác nhận được (repo HF không gắn thẻ). Khi nộp Drive, chỉ kèm danh sách id + script cho tới khi rõ.
 - [ ] Thầy có yêu cầu nộp kèm GitHub không, hay chỉ cần Drive?
 
 ## 8. Nhật ký
@@ -275,3 +278,9 @@ Nguyên tắc: **có số trước, đẹp sau.** Mỗi giai đoạn xong phải
 |---|---|---|
 | 17/12 | Lập README + kế hoạch | |
 | 17/12 | Dựng khung repo, push lần đầu | Đã viết và test: trích đáp án, độ đo, MCS, điểm judge, bỏ phiếu, kiểm tra rò rỉ (18 test) |
+| 22/12 | Tập đánh giá (GĐ 1a), bộ đánh giá, backend vLLM/Ollama, judge, đồng thuận, pipeline | 34 test. Đã chạy thật bằng Ollama. **Chưa chạy lần nào trên Kaggle** (notebook 01, 05) |
+| 22/12 | B1, B2 (`local-q4`, 4-bit, chưa SFT) | VM14K: B1 52,6%, B2 52,0% (p=0,75). CMExam: B1 69,4%, B2 66,8% (p=0,19). CoT không hơn trả lời thẳng mà tốn khoảng 38 lần token |
+| 22/12 | B2 + judge (`local-q4`) | VM14K 50,8%, CMExam 66,8%. Sửa bài: VM14K 40 câu sai→đúng, 52 câu đúng→sai (p=0,25). Judge chấp nhận 49% (VM14K) và 84% (CMExam) bài sai; AUROC 0,62 và 0,66 |
+| 22/12 | Kiểm tra trích đáp án | B1: 1 câu không trích được (VM14K); B2: 0 câu, 0 bị cắt; B2 + judge: 5 câu vì sau khi sửa mô hình từ chối chọn |
+| 22/12 | Báo cáo LaTeX: bản nháp các mục của Kiên, có Abstract, §6, §7 | 4 trang kể cả tài liệu tham khảo; các chỗ `\todo` còn chờ số của cả nhóm |
+| 22/12 | **Trễ so với kế hoạch khoảng 3–4 ngày** | Baseline fp16, SFT, RAG/KG, router chưa có. Các điểm cắt 23/12 và 25/12 ở §4 cần xem lại |

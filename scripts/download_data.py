@@ -5,12 +5,11 @@ from pathlib import Path
 import requests
 
 FILES = {
-    "vm.jsonl": ("AnonymouseV/VM14K", "f0c2a5372d91922620fdfb541fdb3cd284523e67", "tests/data-processed-shuffled0.jsonl"),
-    "train.parquet": ("lengocquangLAB/VM14K", "4c762bc177ba5afcc284a80900cd4b09e2f4867f", "data/train-00000-of-00001.parquet"),
+    "vm14k/shuffled0.jsonl": ("AnonymouseV/VM14K", "f0c2a5372d91922620fdfb541fdb3cd284523e67", "tests/data-processed-shuffled0.jsonl"),
     "health.csv": ("tarudesu/ViHealthQA", "d90a62deedfc822a15de3f35535bb41474e4d3f4", "train.csv"),
     "medical.parquet": ("hungnm/vietnamese-medical-qa", "6201315cb45368b2285979497197faf09042a9c3", "data/train-00000-of-00001.parquet"),
     "aqa.parquet": ("tmnam20/ViMedAQA", "1b36d77118a7eb5a64d94be33d3b672dea45b989", "all/train-00000-of-00001.parquet"),
-    **{f"{part}.json": ("fzkuji/CMExam", "a4aaeb2d9bc021bb358f45803776f5fe6a06ebe9", f"{part}.json")
+    **{f"cmexam/{part}.json": ("fzkuji/CMExam", "a4aaeb2d9bc021bb358f45803776f5fe6a06ebe9", f"{part}.json")
        for part in ("train", "test")},
 }
 
@@ -21,8 +20,7 @@ SHA256 = {
     "medical.parquet": "E75CFB2522A654739BEFD79C9989C49C1C6CF80F808C439BAA5634ED3348CCD0",
     "test.json": "F618D52D8CA700471A86202D6B3C8E2AE6505F48E9BD290F63589B4A3CE1F74B",
     "train.json": "4D5B2BCCDB234B44109B776779E5999FFEE31B14D28F615F1825FCEA48CAD77E",
-    "train.parquet": "9E020CB3C702BAF5005ACACF08BC8D47CF9260936D141DD702C6B520DE68F49A",
-    "vm.jsonl": "688218341055536F032806BEB7F3B6D552D5429EEBE4620A581E9C861E05AEF4",
+    "shuffled0.jsonl": "688218341055536F032806BEB7F3B6D552D5429EEBE4620A581E9C861E05AEF4",
     "model_quantized.onnx": "66FC00F5F29AFCAFF34092E1BDD20008CA3918265A82FB9695A551E510CC4EBC",
     "tokenizer.json": "B60B6B43406A48BF3638526314F3D232D97058BC93472FF2DE930D43686FA441"
 }

@@ -1,90 +1,38 @@
-# Bàn giao dữ liệu GĐ 1a cho Kiên và Opus 5.6
+# Bàn giao dữ liệu đã đồng bộ với baseline của Kiên
 
-Đăng chuẩn bị dữ liệu trên `feat/dang/data-preparation` tại [9019c1b](https://github.com/24122039Kien/NLP-CK-24TNT/commit/9019c1b). Báo cáo đối chiếu với `feat/kien/eval-pipeline` tại [b0ff20d](https://github.com/24122039Kien/NLP-CK-24TNT/commit/b0ff20d).
+**Dùng bộ ID của Kiên tại [b0ff20d](https://github.com/24122039Kien/NLP-CK-24TNT/commit/b0ff20d) cho mọi lần chạy.** Bản này thay thế hướng dẫn ở 9019c1b và 15a373c. Nếu từng chạy bản cũ, hãy [tạo lại dữ liệu](../data/README.md#training-pools-and-compatibility-checks) vì Git giữ nguyên các file JSONL cục bộ khi đổi nhánh. Không tái sử dụng nhãn, dự đoán hay ngữ cảnh tạo theo bộ ID cũ của Đăng.
 
-## Quyết định cần chốt trước khi merge
+## Lỗi đã sửa
 
-**Đề xuất giữ hai tập đánh giá của Kiên và tạo lại dữ liệu huấn luyện theo đúng hai tập đó.** Kiên đã có [kết quả B1 và B2](https://github.com/24122039Kien/NLP-CK-24TNT/tree/b0ff20d/results/local-q4). Hai nhánh cùng dùng seed 42 và cùng số câu, nhưng cách làm sạch và lấy mẫu khác nhau. Nếu dùng ngay dữ liệu router của Đăng, **854 câu tiếng Việt và 17 câu tiếng Trung** trong tập đánh giá của Kiên sẽ xuất hiện trong nguồn gán nhãn router sau khi chuẩn hóa câu hỏi.
+Bản cũ của Đăng lấy mẫu độc lập và đánh số CMExam từ 1. Cùng seed 42 vẫn cho kết quả khác vì quy tắc lọc và lấy mẫu khác nhau. Bản sửa dùng nguyên [script của Kiên](../scripts/prepare_eval.py), [mã làm sạch](../src/vicamec/data/prepare.py), [hai danh sách ID](../data/splits) và [thống kê baseline](../results/data_stats.json). CMExam đánh số dòng từ 0, tách tiền tố train và test.
 
-Báo cáo này ghi nhận kết quả đối chiếu. Hai nhánh vẫn độc lập, chưa thay tập đánh giá hay chạy lại baseline.
+[Module chuẩn bị huấn luyện](../src/vicamec/data/prepare_training.py) chỉ đọc tập đánh giá và `vm14k_pool.jsonl`. Module kiểm tra SHA-256 của cả ba file và đối chiếu thứ tự ID trước khi lọc. Nếu câu hỏi, lựa chọn, đáp án hoặc thứ tự bị đổi, quy trình dừng. Đã bỏ nguồn train của lengocquangLAB khỏi trình tải.
 
-| Đối chiếu với tập đánh giá của Kiên | VM14K | CMExam |
+| Phép kiểm tra so với tập đánh giá của Kiên | Trước sửa | Sau sửa |
 |---|---:|---:|
-| Số bản ghi đánh giá mỗi nhánh | 1.000 | 500 |
-| Số câu hỏi chuẩn hóa chung giữa hai tập đánh giá | 83 | 44 |
-| Số câu hỏi chuẩn hóa gặp lại trong kho router tương ứng của Đăng | 854 | 17 |
-| Số câu hỏi chuẩn hóa gặp lại trong phần câu hỏi của kho QA của Đăng | 0 | 0 |
+| Câu hỏi chuẩn hóa trùng trong router Việt | 854 | 0 |
+| Câu hỏi chuẩn hóa trùng trong router Trung | 17 | 0 |
+| ID đánh giá xuất hiện trong ba kho huấn luyện | Có | 0 |
 
-Các số đếm là giao của hai tập chuỗi sau [normalize](../src/vicamec/data/leakage.py), không xét lựa chọn và đáp án. Bảng dùng ID của Kiên tra trên bản dữ liệu gốc đã ghim ở nhánh Đăng. Hai số 0 chỉ phản ánh trùng nguyên câu sau chuẩn hóa. Cần kiểm tra lại 8-gram và embedding nếu đổi tập đánh giá.
+Hai dòng đầu đo số chuỗi phân biệt sau [chuẩn hóa](../src/vicamec/data/leakage.py). Đây là số câu trong nguồn ứng viên trước khi gán nhãn. Chưa có bằng chứng mô hình đã học các câu trùng đó.
 
-- **VM14K** có 81 ID chung giữa hai tập đánh giá. Kiên xử lý thêm lựa chọn lặp, câu cần ảnh và đáp án mâu thuẫn. Đăng giữ bản ghi hợp lệ đầu tiên theo nội dung câu hỏi. Hai cách có thể giữ các ID khác nhau cho cùng một câu.
-- **CMExam** dùng cùng tiền tố `cmexam-test-`. [Mã của Kiên](https://github.com/24122039Kien/NLP-CK-24TNT/blob/b0ff20d/src/vicamec/data/prepare.py) đếm từ 0, [mã của Đăng](../src/vicamec/data/prepare.py) đếm từ 1. Có 33 chuỗi ID giống nhau nhưng chúng chỉ các dòng khác nhau. Khi đối chiếu theo vị trí dòng gốc, hai tập có 44 dòng chung. Không ghép dự đoán, nhãn hay ngữ cảnh giữa hai nhánh chỉ bằng ID.
+## Số liệu đã xác minh
 
-## Cách tích hợp đề xuất
+| File trong data/processed | Số dòng | Nguồn và mục đích |
+|---|---:|---|
+| vm14k_eval.jsonl | 1.000 | Bản đánh giá tiếng Việt của Kiên, 337 Easy, 559 Medium, 97 Challenging, 7 Hard |
+| cmexam_eval.jsonl | 500 | CMExam test, một đáp án |
+| vm14k_pool.jsonl | 9.847 | Kho Kiên đã tách khỏi đánh giá, chỉ cấp cho router |
+| router_vi.jsonl | 9.446 | Từ kho trên, bỏ 2 dòng không hợp lệ, 238 câu lặp và 161 dòng do 8-gram |
+| router_zh.jsonl | 51.393 | Từ 54.497 dòng CMExam train, loại 1.813 dòng không hợp lệ, 1.188 dòng lặp, 22 câu trùng và 81 dòng do 8-gram |
+| qa.jsonl | 56.088 | 39.784 ViMedAQA, 6.992 ViHealthQA và 9.312 vietnamese-medical-qa |
 
-1. Giữ `data/splits/*.txt`, `scripts/prepare_eval.py`, các hàm làm sạch trong `src/vicamec/data/prepare.py` và `results/data_stats.json` của Kiên. Chạy `python scripts/prepare_eval.py` ở nhánh Kiên, giữ nguyên thứ tự ID và tránh `--resample`. Ghi đè toàn bộ module bằng bản của Đăng sẽ làm hỏng các import của script này.
-2. Tách phần tạo kho QA và router của Đăng sang module riêng. Dùng [trình tải có kiểm tra SHA-256](../scripts/download_data.py) và [bộ lọc embedding](../src/vicamec/data/embeddings.py). Đọc trực tiếp hai JSONL đánh giá do Kiên tạo làm tập loại trừ. Không gọi lại hàm lấy mẫu của Đăng trong quy trình tích hợp.
-3. Với tiếng Việt, dùng `vm14k_pool.jsonl` của Kiên (9.847 câu trước khi lọc thêm) theo [quy ước của nhóm](https://github.com/24122039Kien/NLP-CK-24TNT/blob/b0ff20d/data/README.md). Với tiếng Trung, lấy CMExam train. Lọc lại cả hai kho router và QA trước khi lấy 3.000 câu Việt và 1.000 câu Trung để gán nhãn MCS.
-4. Chạy lại kiểm tra trùng trên dữ liệu SFT sau định dạng và kho RAG cuối cùng. Tạo lại thống kê. Chỉ dùng số liệu trong báo cáo ACL khi chúng khớp với bộ ID đã chạy thí nghiệm.
-5. Đối chiếu từng ID với câu hỏi, lựa chọn và đáp án trước khi tái sử dụng kết quả cũ. Tạo đủ một bản ghi cho mỗi ID trong `router_<split>.jsonl` (id, level) và `context_{rag,kg}_<split>.jsonl` (id, context). Hai file `router_vi.jsonl` và `router_zh.jsonl` hiện chỉ chứa câu hỏi ứng viên, chưa có dự đoán LOW/MEDIUM/HIGH.
+[Thống kê chi tiết](../results/data_stats.csv) và [số dòng bị loại](../results/data_filter.csv) được tạo lại từ dữ liệu. Hai file router chứa câu ứng viên. Khi gán MCS chỉ đưa câu hỏi và lựa chọn vào prompt. Pipeline cần file dự đoán riêng cho từng tập đánh giá.
 
-**Điều kiện nghiệm thu** gồm thứ tự ID khớp hai file của Kiên, không còn ID hoặc câu hỏi chuẩn hóa trùng giữa đánh giá và huấn luyện, có thống kê lọc mới và toàn bộ test qua. Nếu nhóm chọn tập của Đăng, cần chạy lại các baseline và tạo lại dữ liệu phụ thuộc ID trên cùng tập mới.
+## Kiểm thử và giới hạn
 
-## Kết quả riêng của nhánh Đăng
-
-Các file dưới đây nằm trong `data/processed/` trên máy chạy. Git chỉ lưu mã, ID và số liệu tổng hợp.
-
-| File | Số dòng | Độ dài câu hỏi trung bình (ký tự) | Mục đích |
-|---|---:|---:|---|
-| vm14k_eval.jsonl | 1.000 | 71,90 | Đánh giá tiếng Việt |
-| cmexam_eval.jsonl | 500 | 33,62 | Đối chứng tiếng Trung |
-| router_vi.jsonl | 9.190 | 71,24 | Ứng viên gán nhãn tiếng Việt |
-| router_zh.jsonl | 51.460 | 30,36 | Ứng viên gán nhãn tiếng Trung |
-| qa.jsonl | 56.097 | 101,44 | Nguồn chung cho Huy làm SFT và Phát làm RAG/KG |
-
-VM14K phân tầng theo độ khó và chuyên khoa đầu tiên, phân bổ phần dư lớn nhất. Có 342 Easy, 558 Medium, 96 Challenging và 4 Hard. Chỉ một câu đã làm accuracy nhóm Hard thay đổi 25 điểm phần trăm. Khi báo cáo nên ghi kèm cỡ mẫu. Có 716 câu đa chủ đề, giữ tất cả trong `meta.topics`. Trường `specialty` có 50 giá trị khác nhau trong mẫu này. CMExam lấy ngẫu nhiên từ test sau khi lọc câu một đáp án.
-
-Kho QA gồm 39.790 ViMedAQA, 6.993 ViHealthQA và 9.314 vietnamese-medical-qa. Sau khi bỏ câu rỗng hoặc trùng, bộ lọc loại thêm 4 bản ghi do 8-gram và 18 bản ghi có dấu hiệu chứa email hoặc số di động. Không có câu QA nào vượt ngưỡng cosine 0,95 với tập đánh giá của Đăng khi dùng MiniLM đa ngôn ngữ int8, giới hạn 128 token. Kết quả này phụ thuộc mô hình. Bộ lọc liên hệ cũng chưa bảo đảm ẩn danh. Xem [ghi chú giấy phép](../data/README.md) trước khi chia sẻ dữ liệu.
-
-Bộ lọc 8-gram loại các dòng huấn luyện đóng góp vào ít nhất 50% độ phủ của một câu đánh giá khi xét chung cả kho. Đối chiếu cả câu hỏi và câu trả lời QA. Phép đo cosine chỉ so câu hỏi đánh giá với câu hỏi QA. Xem [thống kê theo nhóm](../results/data_stats.csv) và [số dòng loại theo nguyên nhân](../results/data_filter.csv).
-
-## Tái lập trên nhánh Đăng
-
-Dùng môi trường Python 3.12 riêng tại thư mục gốc. Hai nhánh ghi cùng tên file đầu ra nên dùng thư mục làm việc riêng cho mỗi nhánh. Đổi nhánh Git không tự đổi các file JSONL bị bỏ qua.
-
-```bash
-python -m pip install -r requirements-data.txt pytest
-python -m pip install -e . --no-deps
-python scripts/download_data.py
-python -m vicamec.data.prepare
-python -m pytest -q
-```
-
-Đã kiểm tra 24 test trên nhánh Đăng. Các file MCQ đọc được bằng `MCQItem.from_dict`. Thứ tự hai tập đánh giá khớp danh sách ID đã commit. Không có giao ID hay câu hỏi chuẩn hóa giữa hai tập đánh giá của Đăng và các kho huấn luyện của chính nhánh này.
-
-### Kiểm chứng bảng đối chiếu
-
-Chạy đoạn Python sau từ thư mục gốc sau khi tạo dữ liệu của Đăng. Git cục bộ cần có commit `b0ff20d` của Kiên. Đoạn mã chỉ đọc ID và dữ liệu, không ghi đè file nào.
-
-```python
-import subprocess
-from vicamec.data import read_jsonl
-from vicamec.data.leakage import normalize
-
-def kien_ids(name):
-    path = f"b0ff20d:data/splits/{name}_eval.txt"
-    return subprocess.check_output(["git", "show", path]).decode().splitlines()
-
-def stems(name):
-    return {normalize(r["question"]) for r in read_jsonl(f"data/processed/{name}.jsonl")}
-
-vi = {r["id"]: r["question"] for r in read_jsonl("data/raw/vm.jsonl")}
-zh = [r["Question"] for r in read_jsonl("data/raw/test.json")]
-for name, lang, questions in [
-    ("vm14k", "vi", [vi[i] for i in kien_ids("vm14k")]),
-    ("cmexam", "zh", [zh[int(i.rsplit("-", 1)[1])] for i in kien_ids("cmexam")]),
-]:
-    keys = set(map(normalize, questions))
-    for pool in (name + "_eval", "router_" + lang, "qa"):
-        print(name, pool, len(keys & stems(pool)))
-```
+- [Script kiểm tra](../scripts/verify_training.py) đọc 1.500 bản ghi qua chính hàm `load_split` của Kiên. Mọi dòng router Việt khớp bản ghi trong kho của Kiên. Router Trung khớp câu, lựa chọn và đáp án theo dòng gốc CMExam train.
+- Đối chiếu câu hỏi huấn luyện và cả câu trả lời QA với từng câu hỏi đánh giá. Không có câu đánh giá nào có từ 50% số 8-gram trở lên xuất hiện trong hợp các nguồn sau lọc. Câu ngắn dùng toàn bộ chuỗi token theo `leakage.py`.
+- Trên kho QA, đã loại 11 dòng do 8-gram, 2 câu có cosine > 0,95 và 18 dòng có dấu hiệu chứa email hoặc số di động. MiniLM đa ngôn ngữ int8 so sánh câu hỏi, giới hạn 128 token. Bộ lọc liên hệ chưa bảo đảm ẩn danh. [ViHealthQA](https://huggingface.co/datasets/tarudesu/ViHealthQA) và [ViMedAQA](https://huggingface.co/datasets/tmnam20/ViMedAQA) chưa có giấy phép rõ trên thẻ dữ liệu. Chỉ chia sẻ mã, ID và thống kê.
+- Chạy lại quy trình với cache embedding cho cùng SHA-256 của cả sáu JSONL. Nhánh sửa qua 39 test. Bản thử ghép mã, cấu hình và test của Kiên, Đăng, Huy (`d07324f`) và Phát (`7626697`) qua 67 test CPU.
+- Kết quả trên áp dụng cho dữ liệu vừa tạo. Huy cần kiểm tra lại sau khi dịch và phối trộn SFT. Phát cần đối chiếu kho truy xuất thực dùng và toàn bộ file ngữ cảnh. Chưa chạy huấn luyện, gọi API gán nhãn hay chạy lại suy luận GPU trong lần sửa này.

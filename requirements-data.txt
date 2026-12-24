@@ -3,3 +3,4 @@ onnxruntime==1.32.0
 pyarrow
 requests
 tokenizers==0.22.2
+pyyaml

@@ -1,0 +1,156 @@
+{
+  "vm14k_cleaning": {
+    "raw": 12488,
+    "drop_repeated_option": 210,
+    "placeholder_options_stripped": 34,
+    "drop_fewer_than_2_options": 21,
+    "drop_needs_image": 3,
+    "drop_duplicate": 1175,
+    "drop_conflicting_gold": 141,
+    "clean": 10938
+  },
+  "cmexam_cleaning": {
+    "raw": 6811,
+    "drop_multi_answer": 205,
+    "drop_bad_options": 4,
+    "drop_duplicate": 3,
+    "clean": 6599
+  },
+  "vm14k_clean": {
+    "n": 10938,
+    "difficulty": {
+      "Medium": 6113,
+      "Easy": 3689,
+      "Challenging": 1061,
+      "Hard": 75
+    },
+    "n_options": {
+      "2": 1087,
+      "3": 91,
+      "4": 9758,
+      "5": 2
+    },
+    "answer": {
+      "A": 3337,
+      "B": 2837,
+      "C": 2292,
+      "D": 2471,
+      "E": 1
+    },
+    "n_specialties": 82,
+    "top_specialties": {
+      "Obstetrics and Gynecology": 1918,
+      "Gastroenterology": 1235,
+      "Pulmonology": 1067,
+      "Endocrinology": 939,
+      "Infectious Diseases": 858,
+      "Pediatrics": 343,
+      "Nephrology": 281,
+      "Toxicology": 268,
+      "Urology": 221,
+      "Oncology": 216
+    },
+    "mean_question_chars": 71.4,
+    "majority_letter_accuracy": 0.3051,
+    "random_guess_accuracy": 0.2755
+  },
+  "vm14k_eval": {
+    "n": 1000,
+    "difficulty": {
+      "Medium": 559,
+      "Easy": 337,
+      "Challenging": 97,
+      "Hard": 7
+    },
+    "n_options": {
+      "2": 92,
+      "3": 11,
+      "4": 896,
+      "5": 1
+    },
+    "answer": {
+      "A": 285,
+      "B": 263,
+      "C": 201,
+      "D": 251
+    },
+    "n_specialties": 53,
+    "top_specialties": {
+      "Obstetrics and Gynecology": 176,
+      "Gastroenterology": 113,
+      "Pulmonology": 98,
+      "Endocrinology": 86,
+      "Infectious Diseases": 78,
+      "Pediatrics": 31,
+      "Nephrology": 26,
+      "Toxicology": 25,
+      "Oncology": 21,
+      "Neurology": 19
+    },
+    "mean_question_chars": 71.5,
+    "majority_letter_accuracy": 0.285,
+    "random_guess_accuracy": 0.2739
+  },
+  "vm14k_pool": {
+    "n": 9847,
+    "difficulty": {
+      "Medium": 5487,
+      "Easy": 3339,
+      "Challenging": 953,
+      "Hard": 68
+    },
+    "n_options": {
+      "2": 990,
+      "3": 78,
+      "4": 8778,
+      "5": 1
+    },
+    "answer": {
+      "A": 3018,
+      "B": 2553,
+      "C": 2068,
+      "D": 2207,
+      "E": 1
+    },
+    "n_specialties": 82,
+    "top_specialties": {
+      "Obstetrics and Gynecology": 1727,
+      "Gastroenterology": 1107,
+      "Pulmonology": 958,
+      "Endocrinology": 842,
+      "Infectious Diseases": 771,
+      "Pediatrics": 309,
+      "Nephrology": 254,
+      "Toxicology": 239,
+      "Urology": 199,
+      "Oncology": 194
+    },
+    "mean_question_chars": 71.6,
+    "majority_letter_accuracy": 0.3065,
+    "random_guess_accuracy": 0.2758
+  },
+  "cmexam_eval": {
+    "n": 500,
+    "difficulty": {
+      "None": 500
+    },
+    "n_options": {
+      "4": 14,
+      "5": 486
+    },
+    "answer": {
+      "A": 97,
+      "B": 120,
+      "C": 109,
+      "D": 91,
+      "E": 83
+    },
+    "n_specialties": 1,
+    "top_specialties": {
+      "None": 500
+    },
+    "mean_question_chars": 33.1,
+    "majority_letter_accuracy": 0.24,
+    "random_guess_accuracy": 0.2014
+  }
+}

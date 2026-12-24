@@ -1,150 +1,155 @@
 dataset,group,value,count,mean_question_chars
-qa,all,all,56097,101.44
-qa,source,aqa,39790,61.27
-qa,source,health,6993,103.76
-qa,source,medical,9314,271.3
-router_vi,all,all,9190,71.24
-router_vi,difficulty,Challenging,837,128.14
-router_vi,difficulty,Easy,3122,55.75
-router_vi,difficulty,Hard,74,270.15
-router_vi,difficulty,Medium,5157,68.52
-router_vi,source,vm14k,9190,71.24
+vm14k_eval,all,all,1000,71.48
+vm14k_eval,difficulty,Challenging,97,136.9
+vm14k_eval,difficulty,Easy,337,55.58
+vm14k_eval,difficulty,Hard,7,206.43
+vm14k_eval,difficulty,Medium,559,68.03
+vm14k_eval,source,VM14K,1000,71.48
+vm14k_eval,specialty,Allergy and Immunology,9,59.56
+vm14k_eval,specialty,Analytical Chemistry,2,85.5
+vm14k_eval,specialty,Anatomy,4,29.75
+vm14k_eval,specialty,Anesthesiology,9,67.67
+vm14k_eval,specialty,Biochemistry,5,59.2
+vm14k_eval,specialty,Cardiology,17,83.35
+vm14k_eval,specialty,Cell Biology,2,49.0
+vm14k_eval,specialty,Chemistry,1,66.0
+vm14k_eval,specialty,Dentistry,6,57.67
+vm14k_eval,specialty,Dermatology,13,86.23
+vm14k_eval,specialty,Eastern Medicine,10,86.7
+vm14k_eval,specialty,Embryology,2,89.5
+vm14k_eval,specialty,Emergency Medicine,3,49.33
+vm14k_eval,specialty,Endocrinology,86,61.22
+vm14k_eval,specialty,Endodontics,3,64.67
+vm14k_eval,specialty,Gastroenterology,113,63.73
+vm14k_eval,specialty,General Medicine,18,83.5
+vm14k_eval,specialty,Genetic Engineering,1,117.0
+vm14k_eval,specialty,Genetics,6,59.17
+vm14k_eval,specialty,Geriatrics,4,111.0
+vm14k_eval,specialty,Hematology,17,59.47
+vm14k_eval,specialty,Immunology,1,64.0
+vm14k_eval,specialty,Infectious Diseases,78,70.64
+vm14k_eval,specialty,Internal Medicine,9,130.56
+vm14k_eval,specialty,Molecular Biology,7,54.86
+vm14k_eval,specialty,Nephrology,26,58.38
+vm14k_eval,specialty,Neurology,19,105.89
+vm14k_eval,specialty,Nuclear Medicine,3,41.0
+vm14k_eval,specialty,Obstetrics and Gynecology,176,69.72
+vm14k_eval,specialty,Oncology,21,62.57
+vm14k_eval,specialty,Ophthalmology,8,49.5
+vm14k_eval,specialty,Orthopedics,9,75.67
+vm14k_eval,specialty,Otolaryngology,18,65.0
+vm14k_eval,specialty,Palliative Medicine,2,89.5
+vm14k_eval,specialty,Parasitology,5,47.6
+vm14k_eval,specialty,Pathology,12,91.83
+vm14k_eval,specialty,Pediatrics,31,77.71
+vm14k_eval,specialty,Periodontology,8,80.88
+vm14k_eval,specialty,Pharmacognosy,1,48.0
+vm14k_eval,specialty,Pharmacology,19,50.74
+vm14k_eval,specialty,Physical Medicine and Rehabilitation,6,39.67
+vm14k_eval,specialty,Physiology,1,59.0
+vm14k_eval,specialty,Preventive Healthcare,2,45.0
+vm14k_eval,specialty,Psychiatry,13,158.08
+vm14k_eval,specialty,Public Health,12,112.25
+vm14k_eval,specialty,Pulmonology,98,68.8
+vm14k_eval,specialty,Radiology,12,47.58
+vm14k_eval,specialty,Rheumatology,9,64.44
+vm14k_eval,specialty,Sports Medicine,2,16.5
+vm14k_eval,specialty,Surgery,16,94.81
+vm14k_eval,specialty,Toxicology,25,80.12
+vm14k_eval,specialty,Urology,19,94.84
+vm14k_eval,specialty,Vascular Surgery,1,177.0
+cmexam_eval,all,all,500,33.09
+cmexam_eval,source,CMExam-test,500,33.09
+qa,all,all,56088,101.43
+qa,source,aqa,39784,61.27
+qa,source,health,6992,103.77
+qa,source,medical,9312,271.25
+router_vi,all,all,9446,70.92
+router_vi,difficulty,Challenging,891,126.78
+router_vi,difficulty,Easy,3240,56.02
+router_vi,difficulty,Hard,66,266.88
+router_vi,difficulty,Medium,5249,68.17
+router_vi,source,VM14K,9446,70.92
 router_vi,specialty,10. Tích oxalat. Các hội chứng bất thường liên quan đến gen lặn là gì? (Dịch: Các hội chứng bất thường liên quan đến gen lặn là gì?),1,230.0
-router_vi,specialty,Allergy and Immunology,81,60.02
-router_vi,specialty,Analytical Chemistry,25,67.32
-router_vi,specialty,Anatomy,35,42.43
-router_vi,specialty,Anesthesiology,63,61.33
-router_vi,specialty,Biochemistry,57,57.6
+router_vi,specialty,Allergy and Immunology,90,63.49
+router_vi,specialty,Analytical Chemistry,25,65.48
+router_vi,specialty,Anatomy,36,44.58
+router_vi,specialty,Anesthesiology,58,62.62
+router_vi,specialty,Biochemistry,60,54.97
 router_vi,specialty,Botany,1,34.0
-router_vi,specialty,Cardiology,181,84.04
-router_vi,specialty,Cell Biology,11,38.45
-router_vi,specialty,Chemistry,15,80.53
-router_vi,specialty,Dentistry,57,62.56
-router_vi,specialty,Dermatology,115,84.59
-router_vi,specialty,Eastern Medicine,85,61.95
-router_vi,specialty,Embryology,31,69.03
-router_vi,specialty,Emergency Medicine,29,81.0
-router_vi,specialty,Endocrinology,786,64.14
-router_vi,specialty,Endodontics,27,124.15
+router_vi,specialty,Cardiology,178,85.22
+router_vi,specialty,Cell Biology,10,38.3
+router_vi,specialty,Chemistry,15,78.2
+router_vi,specialty,Dentistry,60,63.28
+router_vi,specialty,Dermatology,121,81.61
+router_vi,specialty,Eastern Medicine,84,61.05
+router_vi,specialty,Embryology,32,65.91
+router_vi,specialty,Emergency Medicine,28,82.79
+router_vi,specialty,Endocrinology,813,65.85
+router_vi,specialty,Endodontics,28,121.14
+router_vi,specialty,Epidemiology,1,754.0
 router_vi,specialty,Forensic Medicine,1,85.0
-router_vi,specialty,Gastroenterology,984,63.3
-router_vi,specialty,General Medicine,186,79.67
-router_vi,specialty,Genetic Engineering,5,97.0
-router_vi,specialty,Genetics,56,51.98
-router_vi,specialty,Geriatrics,41,88.54
+router_vi,specialty,Gastroenterology,1037,64.54
+router_vi,specialty,General Medicine,173,75.47
+router_vi,specialty,Genetic Engineering,4,92.0
+router_vi,specialty,Genetics,59,52.78
+router_vi,specialty,Geriatrics,41,81.37
 router_vi,specialty,Health Administration,1,38.0
 router_vi,specialty,Health Economics,1,35.0
 router_vi,specialty,Health System,1,45.0
-router_vi,specialty,Hematology,159,65.84
+router_vi,specialty,Hematology,161,66.38
 router_vi,specialty,Hepatology,1,85.0
-router_vi,specialty,Immunology,9,57.22
+router_vi,specialty,Immunology,8,58.75
 router_vi,specialty,Infection Control,2,34.0
 router_vi,specialty,Infection Diseases,3,80.33
-router_vi,specialty,Infectious Diseases,737,70.1
-router_vi,specialty,Internal Medicine,84,100.15
+router_vi,specialty,Infectious Diseases,740,69.19
+router_vi,specialty,Internal Medicine,86,97.86
 router_vi,specialty,Medical Ethics,1,110.0
+router_vi,specialty,Medical Genetics,1,169.0
 router_vi,specialty,Microbiology,1,54.0
-router_vi,specialty,Molecular Biology,54,56.48
-router_vi,specialty,Nephrology,234,62.85
-router_vi,specialty,Neurology,183,82.27
+router_vi,specialty,Molecular Biology,56,58.54
+router_vi,specialty,Nephrology,240,62.55
+router_vi,specialty,Neurology,180,81.41
 router_vi,specialty,Neurosurgery,1,251.0
-router_vi,specialty,Nuclear Medicine,29,76.79
-router_vi,specialty,Nursing,5,94.4
+router_vi,specialty,Nuclear Medicine,25,69.12
+router_vi,specialty,Nursing,7,85.0
 router_vi,specialty,Nutrition,3,71.0
-router_vi,specialty,Obstetrics and Gynecology,1575,70.67
+router_vi,specialty,Obstetrics and Gynecology,1645,70.45
 router_vi,specialty,Occupational Medicine,6,126.0
-router_vi,specialty,Oncology,184,62.98
-router_vi,specialty,Ophthalmology,75,60.43
+router_vi,specialty,Oncology,190,66.25
+router_vi,specialty,Ophthalmology,81,60.8
 router_vi,specialty,Oral and Maxillofacial Surgery,3,40.67
-router_vi,specialty,Orthopedics,94,78.26
+router_vi,specialty,Orthopedics,94,79.9
 router_vi,specialty,Other(No Category),2,96.5
-router_vi,specialty,Otolaryngology,171,67.16
+router_vi,specialty,Otolaryngology,163,66.32
 router_vi,specialty,Pain Management,2,25.0
 router_vi,specialty,Pain Medicine,1,53.0
-router_vi,specialty,Palliative Medicine,21,93.95
-router_vi,specialty,Parasitology,46,51.3
-router_vi,specialty,Pathology,110,62.18
-router_vi,specialty,Pediatrics,290,89.65
-router_vi,specialty,Periodontology,59,61.17
+router_vi,specialty,Palliative Medicine,21,89.24
+router_vi,specialty,Parasitology,51,51.43
+router_vi,specialty,Pathology,120,65.62
+router_vi,specialty,Pediatrics,295,90.73
+router_vi,specialty,Periodontology,68,67.69
 router_vi,specialty,Pharmaceutical,3,133.0
-router_vi,specialty,Pharmacognosy,8,49.0
-router_vi,specialty,Pharmacology,161,52.86
-router_vi,specialty,Physical Medicine and Rehabilitation,57,65.23
+router_vi,specialty,Pharmacognosy,9,49.33
+router_vi,specialty,Pharmacology,176,54.58
+router_vi,specialty,Physical Medicine and Rehabilitation,57,68.16
 router_vi,specialty,Physics,8,55.25
-router_vi,specialty,Physiology,7,56.71
-router_vi,specialty,Preventive Healthcare,26,81.12
-router_vi,specialty,Prosthodontics,1,60.0
-router_vi,specialty,Psychiatry,118,153.08
-router_vi,specialty,Public Health,123,94.98
-router_vi,specialty,Pulmonology,868,67.87
-router_vi,specialty,Radiology,125,70.96
+router_vi,specialty,Physiology,6,56.33
+router_vi,specialty,Preventive Healthcare,27,80.37
+router_vi,specialty,Prosthodontics,3,60.0
+router_vi,specialty,Psychiatry,115,128.53
+router_vi,specialty,Public Health,122,97.6
+router_vi,specialty,Pulmonology,902,66.22
+router_vi,specialty,Radiology,129,73.91
 router_vi,specialty,Research,1,60.0
-router_vi,specialty,Rheumatology,68,61.78
-router_vi,specialty,Sports Medicine,27,76.3
-router_vi,specialty,Surgery,153,79.27
-router_vi,specialty,Toxicology,228,76.33
-router_vi,specialty,Urology,178,84.56
-router_vi,specialty,Vascular Surgery,3,166.0
+router_vi,specialty,Rheumatology,65,62.45
+router_vi,specialty,Sports Medicine,27,79.44
+router_vi,specialty,Surgery,151,77.81
+router_vi,specialty,Toxicology,235,74.39
+router_vi,specialty,Urology,184,84.11
+router_vi,specialty,Vascular Surgery,4,119.0
 router_vi,specialty,Veterinary Medicine,2,87.5
 router_vi,specialty,lí giải minh bạch,1,71.0
 router_vi,specialty,optionD,1,27.0
-router_zh,all,all,51460,30.36
-router_zh,source,cmexam,51460,30.36
-vm14k_eval,all,all,1000,71.9
-vm14k_eval,difficulty,Challenging,96,139.25
-vm14k_eval,difficulty,Easy,342,56.94
-vm14k_eval,difficulty,Hard,4,149.25
-vm14k_eval,difficulty,Medium,558,68.92
-vm14k_eval,source,vm14k,1000,71.9
-vm14k_eval,specialty,Allergy and Immunology,10,62.7
-vm14k_eval,specialty,Analytical Chemistry,2,62.5
-vm14k_eval,specialty,Anatomy,4,55.0
-vm14k_eval,specialty,Anesthesiology,7,69.71
-vm14k_eval,specialty,Biochemistry,7,43.0
-vm14k_eval,specialty,Cardiology,19,103.16
-vm14k_eval,specialty,Cell Biology,1,58.0
-vm14k_eval,specialty,Chemistry,1,31.0
-vm14k_eval,specialty,Dentistry,6,86.33
-vm14k_eval,specialty,Dermatology,13,69.62
-vm14k_eval,specialty,Eastern Medicine,9,61.22
-vm14k_eval,specialty,Embryology,3,49.33
-vm14k_eval,specialty,Emergency Medicine,4,55.5
-vm14k_eval,specialty,Endocrinology,85,67.18
-vm14k_eval,specialty,Endodontics,2,60.5
-vm14k_eval,specialty,Gastroenterology,112,71.47
-vm14k_eval,specialty,General Medicine,19,69.42
-vm14k_eval,specialty,Genetics,6,52.17
-vm14k_eval,specialty,Geriatrics,4,39.75
-vm14k_eval,specialty,Hematology,18,64.78
-vm14k_eval,specialty,Infectious Diseases,79,74.81
-vm14k_eval,specialty,Internal Medicine,9,103.44
-vm14k_eval,specialty,Molecular Biology,6,70.0
-vm14k_eval,specialty,Nephrology,25,69.68
-vm14k_eval,specialty,Neurology,19,101.16
-vm14k_eval,specialty,Nuclear Medicine,4,70.5
-vm14k_eval,specialty,Nursing,1,52.0
-vm14k_eval,specialty,Obstetrics and Gynecology,172,68.01
-vm14k_eval,specialty,Oncology,21,82.71
-vm14k_eval,specialty,Ophthalmology,9,56.78
-vm14k_eval,specialty,Orthopedics,11,76.0
-vm14k_eval,specialty,Otolaryngology,18,66.72
-vm14k_eval,specialty,Palliative Medicine,2,39.5
-vm14k_eval,specialty,Parasitology,5,58.0
-vm14k_eval,specialty,Pathology,13,72.31
-vm14k_eval,specialty,Pediatrics,32,80.81
-vm14k_eval,specialty,Periodontology,8,82.5
-vm14k_eval,specialty,Pharmacognosy,2,50.0
-vm14k_eval,specialty,Pharmacology,18,67.22
-vm14k_eval,specialty,Physical Medicine and Rehabilitation,6,67.0
-vm14k_eval,specialty,Preventive Healthcare,3,68.67
-vm14k_eval,specialty,Psychiatry,13,127.38
-vm14k_eval,specialty,Public Health,13,70.23
-vm14k_eval,specialty,Pulmonology,95,63.83
-vm14k_eval,specialty,Radiology,13,68.38
-vm14k_eval,specialty,Rheumatology,6,55.5
-vm14k_eval,specialty,Sports Medicine,3,63.67
-vm14k_eval,specialty,Surgery,16,95.38
-vm14k_eval,specialty,Toxicology,25,64.88
-vm14k_eval,specialty,Urology,21,97.24
-cmexam_eval,all,all,500,33.62
-cmexam_eval,source,cmexam,500,33.62
+router_zh,all,all,51393,30.37
+router_zh,source,CMExam-train,51393,30.37
