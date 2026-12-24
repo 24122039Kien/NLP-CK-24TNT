@@ -53,6 +53,16 @@ Documents that contain an evaluation question are removed before indexing (word 
 `leakage.py`, characters for Chinese, then cosine > 0.95; a short question also needs two of its
 options in the document); the counts are in `results/rag_stats.json`.
 
+Before a run on these files, `python scripts/check_rag_kg.py --baseline 29dba0b` checks that each
+context file has one row per evaluation id, in split order, that the B3 and KG-only predictions cover
+the same ids, and re-checks the corpora with `leakage.find_leaks`. It writes the sha256 of each file to
+`results/rag_kg_checks.json`, so a rebuilt file can be compared with the one behind the results.
+
+Retrieval precision@3 (`scripts/eval_retrieval.py`): `sample` writes
+`processed/retrieval_label_vm14k_eval.csv` with the passages as the expert saw them; `machine` fills
+`relevant_machine` from LLM labels and copies them into the empty `relevant` cells; after a person
+corrects `relevant`, `score --reviewer NAME` records both scores and the number of labels changed.
+
 ## Leakage: read before making SFT, RAG or router data
 
 - `lengocquangLAB/VM14K` holds the **same 12,488 questions** as `AnonymouseV/VM14K`, split 95/5.
