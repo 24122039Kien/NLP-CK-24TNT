@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import pytest
+
 from vicamec.config import load_config
 from vicamec.data.leakage import OverlapIndex
-from vicamec.data.schema import MCQItem
+from vicamec.data.schema import MCQItem, write_jsonl
 from vicamec.sft.data import (
+    build_eval_overlap_index,
     convert_mcq_item,
     convert_qa_row,
     convert_reasoning_row,
@@ -119,3 +122,41 @@ def test_format_chat_messages_fallback():
 
     out = format_chat_messages([{"role": "user", "content": "hi"}], DummyTok())
     assert out == "user:hi"
+
+
+def test_build_eval_overlap_index_checks_both_splits_and_fails_if_missing(tmp_path):
+    vi_path = tmp_path / "vm14k_eval.jsonl"
+    zh_path = tmp_path / "cmexam_eval.jsonl"
+    write_jsonl(vi_path, [{"id": "v1", "question": "Bệnh nhân nam 65 tuổi đau thắt ngực khi gắng sức đỡ khi nghỉ"}])
+    write_jsonl(zh_path, [{"id": "z1", "question": "患者男性65岁劳力性心绞痛休息后缓解既往高血压病史十年"}])
+
+    idx = build_eval_overlap_index([vi_path, zh_path])
+    assert idx.check("Bệnh nhân nam 65 tuổi đau thắt ngực khi gắng sức đỡ khi nghỉ")["leak"]
+    assert idx.check("患者男性65岁劳力性心绞痛休息后缓解既往高血压病史十年")["leak"]
+    assert not idx.check("Câu hỏi y khoa hoàn toàn khác về tiêm chủng cho trẻ em")["leak"]
+
+    with pytest.raises(FileNotFoundError):
+        build_eval_overlap_index([vi_path, tmp_path / "missing_eval.jsonl"])
+
+
+def test_post_translation_leakage_is_caught(tmp_path):
+    vi_eval_q = "Bệnh nhân nam 65 tuổi đau thắt ngực khi gắng sức đỡ khi nghỉ"
+    idx = OverlapIndex([vi_eval_q], n=8)
+    en_rec = convert_reasoning_row(
+        {"Question": "65yo male with exertional chest pain relieved by rest.", "Complex_CoT": "Angina.", "Response": "Stable angina."},
+        lang="en",
+    )
+    assert en_rec is not None
+    # Before translation, English question does not match Vietnamese eval
+    kept_before, _ = filter_records([en_rec], eval_index=idx)
+    assert len(kept_before) == 1
+
+    # After translation to Vietnamese, re-filtering catches the leak
+    translated = translate_records_via_api(
+        kept_before,
+        cache_path=tmp_path / "s3_cache.jsonl",
+        translate_fn=lambda u, a: (vi_eval_q, "Đau thắt ngực ổn định."),
+    )
+    kept_after, stats_after = filter_records(translated, eval_index=idx)
+    assert len(kept_after) == 0
+    assert stats_after["dropped_leak"] == 1

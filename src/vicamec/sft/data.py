@@ -171,9 +171,24 @@ def filter_records(
     return kept, stats
 
 
-def build_eval_overlap_index(eval_jsonl: str | Path, n: int = 8) -> OverlapIndex:
-    """Build an OverlapIndex from eval MCQItem questions (e.g. data/processed/vm14k_eval.jsonl)."""
-    corpus = [row["question"] for row in read_jsonl(eval_jsonl) if row.get("question")]
+def build_eval_overlap_index(eval_jsonls: str | Path | Iterable[str | Path], n: int = 8) -> OverlapIndex:
+    """Build an OverlapIndex from one or more eval MCQItem JSONL files.
+
+    Raises FileNotFoundError if any eval file is missing, and ValueError if empty.
+    """
+    paths = [Path(eval_jsonls)] if isinstance(eval_jsonls, (str, Path)) else [Path(p) for p in eval_jsonls]
+    if not paths:
+        raise ValueError("At least one eval JSONL file is required for leakage checking.")
+    corpus: list[str] = []
+    for path in paths:
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Required eval file missing: {path}. Run `python scripts/prepare_eval.py` first."
+            )
+        rows = [row["question"] for row in read_jsonl(path) if row.get("question")]
+        if not rows:
+            raise ValueError(f"Eval file contains no questions: {path}")
+        corpus.extend(rows)
     return OverlapIndex(corpus, n=n)
 
 
