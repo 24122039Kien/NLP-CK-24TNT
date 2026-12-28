@@ -1,0 +1,11 @@
+# Use a PyTorch installation suitable for your GPU (tested with 2.8.0+cu128).
+torch>=2.6
+transformers==4.57.3
+peft==0.18.0
+scikit-learn>=1.4
+scipy>=1.11
+numpy
+pyyaml
+requests
+pyarrow
+pytest
