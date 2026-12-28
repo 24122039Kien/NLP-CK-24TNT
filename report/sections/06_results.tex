@@ -72,15 +72,13 @@ pre-eclampsia?'' (``HELP'' in the item) the first draft is right (``yes'') and s
 judge rewards a fluent but wrong argument and does not notice the wrong fact. This agrees with \citet{huang2024selfcorrect} and suggests
 that external evidence (RAG, KG) matters more than further self-review.
 
-\textbf{Evidence helps only when it holds the answer.} The RAG expert is below B1 on both sets (48.0 vs.\ 52.5 on
-VM14K, $p=0.008$; 64.8 vs.\ 69.4 on CMExam, $p=0.02$) and below B2, though not significantly ($p=0.08$ and
-$0.07$).\footnote{Paired tests use B1 and B2 rerun on the same day as B3 and KG (52.5/69.4 and 51.3/68.6): the
-4-bit server is not fully deterministic for long outputs.} On the 96 VM14K questions whose correct option occurs
-in the passages, it is right 61.5\% of the time, against 51.0\% for B1. On the other 812 it is right 46.8\% of the
-time, against 53.9\%. Only 26\% of 50 labelled questions get a useful passage (Appendix~\ref{app:ragkg}), so the
-model mostly follows passages that miss the point. The KG expert is lower still (43.4 and 62.6; $p\le0.004$
-against B1 and B2). On the 66 VM14K questions where no entity was linked, its context is empty and it still scores
-37.9\% against 53.0\% for B1. This suggests that its prompt, which asks for a short argument from graph relations,
-also costs accuracy. When the graph does connect the question to an option (32 VM14K questions), the edge usually
-points to a wrong option (22), and in 12 of the 17 it then gets wrong the model picks that option: a true
-relation is read as the answer.
+\textbf{Evidence helps only when it holds the answer.} The RAG expert is below B1 on both sets (48.0
+vs.\ 52.5 on VM14K, $p=0.008$; 64.8 vs.\ 69.4 on CMExam, $p=0.02$) and, not significantly,
+below B2 ($p=0.08$, $0.07$).\footnote{Paired tests use B1 and B2 rerun alongside B3 and KG (52.5/69.4, 51.3/68.6); the
+4-bit server is not fully deterministic for long outputs.} On the 96 VM14K questions whose correct
+option occurs in the passages it scores 61.5\% (B1: 51.0\%), on the other 812 only 46.8\% (B1: 53.9\%),
+and just 26\% of 50 labelled questions get a useful passage (Appendix~\ref{app:ragkg}). The KG expert
+is lower still (43.4 and 62.6; $p\le0.004$). With no entity linked (66 VM14K questions) its context is
+empty, yet it scores 37.9\% against 53.0\%, so its prompt also costs accuracy. When an edge joins the
+question to an option, it mostly points to a wrong one (22 of 32), and in 12 of the 17 it gets wrong the
+model picks that option.
