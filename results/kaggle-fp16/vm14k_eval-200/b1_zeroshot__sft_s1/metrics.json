@@ -1,0 +1,100 @@
+{
+    "run_id": "b1_zeroshot__sft_s1",
+    "n": 200,
+    "accuracy": 0.55,
+    "ci95": [
+        0.48,
+        0.615
+    ],
+    "extraction": {
+        "marker": 17,
+        "fallback": 181,
+        "none": 2
+    },
+    "truncated": 5,
+    "by_difficulty": {
+        "Challenging": {
+            "acc": 0.4,
+            "n": 20
+        },
+        "Easy": {
+            "acc": 0.6,
+            "n": 60
+        },
+        "Hard": {
+            "acc": 1.0,
+            "n": 2
+        },
+        "Medium": {
+            "acc": 0.5423728813559322,
+            "n": 118
+        }
+    },
+    "by_n_options": {
+        "2": {
+            "acc": 0.4666666666666667,
+            "n": 15
+        },
+        "3": {
+            "acc": 0.6666666666666666,
+            "n": 3
+        },
+        "4": {
+            "acc": 0.5524861878453039,
+            "n": 181
+        },
+        "5": {
+            "acc": 1.0,
+            "n": 1
+        }
+    },
+    "by_specialty": {
+        "Infectious Diseases": {
+            "acc": 0.6190476190476191,
+            "n": 21
+        },
+        "Obstetrics and Gynecology": {
+            "acc": 0.5952380952380952,
+            "n": 42
+        },
+        "Pulmonology": {
+            "acc": 0.6,
+            "n": 20
+        }
+    },
+    "cost_per_question": {
+        "calls": 1.0,
+        "prompt_tokens": 151.05,
+        "output_tokens": 3.595,
+        "seconds": 0.165
+    },
+    "config": {
+        "system": "direct",
+        "model": {
+            "backbone": "Qwen/Qwen3-4B",
+            "adapter": "models/sft_s1",
+            "dtype": "float16",
+            "enable_thinking": false,
+            "max_new_tokens": 24,
+            "temperature": 0.0
+        },
+        "engine": {
+            "backend": "vllm",
+            "vllm": {
+                "setup": "kaggle-fp16",
+                "num_ctx": 8192,
+                "gpus": 1,
+                "gpu_memory_utilization": 0.9,
+                "chunk": 1024
+            },
+            "ollama": {
+                "setup": "local-q4",
+                "model": "hf.co/Qwen/Qwen3-4B-GGUF:Q4_K_M",
+                "host": "http://127.0.0.1:11500",
+                "num_ctx": 4096,
+                "parallel": 4
+            }
+        },
+        "seed": 42
+    }
+}

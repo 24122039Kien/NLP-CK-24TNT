@@ -1,0 +1,35 @@
+[
+  {
+    "stage": "s1_domain",
+    "base_model": "Qwen/Qwen3-4B",
+    "init_adapter": null,
+    "output": "models/sft_s1",
+    "n_samples": 6000,
+    "lr": 1.5e-05,
+    "global_step": 750,
+    "train_loss": 1.82794,
+    "seconds": 6068.6
+  },
+  {
+    "stage": "s2_instruction",
+    "base_model": "Qwen/Qwen3-4B",
+    "init_adapter": "models/sft_s1",
+    "output": "models/sft_s12",
+    "n_samples": 4706,
+    "lr": 1e-05,
+    "global_step": 589,
+    "train_loss": 1.46641,
+    "seconds": 4756.5
+  },
+  {
+    "stage": "s3_reasoning",
+    "base_model": "Qwen/Qwen3-4B",
+    "init_adapter": "models/sft_s12",
+    "output": "models/sft_s3",
+    "n_samples": 2353,
+    "lr": 5e-06,
+    "global_step": 295,
+    "train_loss": 1.52152,
+    "seconds": 4766.2
+  }
+]
