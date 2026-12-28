@@ -1,6 +1,6 @@
 import pytest
 
-from vicamec.eval.metrics import accuracy, bootstrap_ci, grouped_accuracy, mcnemar
+from vicamec.eval.metrics import accuracy, auroc, bootstrap_ci, grouped_accuracy, mcnemar
 
 
 def test_accuracy_and_groups():
@@ -25,3 +25,9 @@ def test_mcnemar():
     assert res["a_only"] == 10 and res["b_only"] == 0
     assert res["p_value"] == pytest.approx(2 / 2 ** 10)
     assert mcnemar([True, False], [True, False])["p_value"] == 1.0
+
+
+def test_auroc():
+    assert auroc([9, 8, 3], [True, True, False]) == 1.0
+    assert auroc([5, 5], [True, False]) == 0.5
+    assert auroc([5], [True]) is None

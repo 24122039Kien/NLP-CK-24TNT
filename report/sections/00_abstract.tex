@@ -1,0 +1,10 @@
+\begin{abstract}
+CAMEC answers Chinese medical exam questions by routing each one to one to three experts, whose reports an LLM judge
+scores, sends back for revision and merges. We adapt it to Vietnamese at a scale that students can run, with
+Qwen3-4B, 1{,}000 cleaned VM14K questions and 500 CMExam questions as a Chinese reference. We replace LLM synthesis
+with an exact weighted vote, and we measure the judge and the full token cost, which the original paper does not
+report. In preliminary 4-bit runs without fine-tuning, chain-of-thought is no better than answering directly
+(52.0\% vs.\ 52.6\% on VM14K). The judge, which is the same model as the expert, accepts 49\% of wrong Vietnamese
+drafts and 84\% of wrong Chinese ones. Revision uses 2.9 times the tokens without raising accuracy.
+\todo{K}{add results with RAG, KG, router and SFT.}
+\end{abstract}

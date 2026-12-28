@@ -1,0 +1,53 @@
+% Owners: Huy (SFT), Phat (RAG/KG), Dang (router), Kien (judge, consensus, figure)
+\section{Method}
+
+\begin{figure*}[t]
+\centering
+\small
+\begin{tikzpicture}[>=Latex, font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, minimum height=8mm}]
+  \node[box] (q) at (0,0) {question\\+ options};
+  \node[box] (r) at (2.2,0) {Router\\Qwen3-0.6B};
+  \node[box, minimum width=25mm] (cot) at (6,1.2) {CoT expert\\question only};
+  \node[box, minimum width=25mm] (rag) at (6,0) {RAG expert\\top-3 documents};
+  \node[box, minimum width=25mm] (kg) at (6,-1.2) {KG expert\\subgraph, $r{=}1$};
+  \node[box] (j) at (9.6,0) {Judge: $S_e$\\.6 corr.\,+\,.2 comp.\\+\,.2 safety};
+  \node[box] (c) at (12.7,0) {Consensus\\vote \emph{or} LLM};
+  \node[box] (a) at (14.7,0) {answer};
+  \draw[->] (q) -- (r);
+  \draw[->] (r) -- node[above, sloped, font=\scriptsize] {all} (cot.west);
+  \draw[->] (r) -- node[above, font=\scriptsize] {\textsc{med, high}} (rag);
+  \draw[->] (r) -- node[below, sloped, font=\scriptsize] {\textsc{high}} (kg.west);
+  \draw[->] (cot.east) -- (j); \draw[->] (rag) -- (j); \draw[->] (kg.east) -- (j);
+  \draw[->] (j) -- node[above, font=\scriptsize] {$\ge\tau$} (c);
+  \draw[->] (c) -- (a);
+  \draw[->, dashed] (j.north) |- node[pos=0.75, above, font=\scriptsize] {$\max S<\tau$: feedback, revise ($\le 3\times$)} (6,2.1) -- (cot.north);
+\end{tikzpicture}
+\caption{ViCAMEC at inference time, following CAMEC \citep{wu2026camec}. All experts and the judge share
+one Qwen3-4B. The dashed feedback goes to every active expert.}
+\label{fig:pipeline}
+\end{figure*}
+
+Figure~\ref{fig:pipeline} shows the pipeline.
+
+\textbf{Fine-tuning.} \todo{H}{three QLoRA stages, data, replay, learning rates; differences from CAMEC.}
+
+\textbf{Router.} \todo{Đ}{MCS rubric, labelling model, Qwen3-0.6B classifier.}
+
+\textbf{Experts.} The three experts use the CAMEC prompts, translated into Vietnamese. We add a
+final line ``\vi{Đáp án: X}'' because the original prompts ask for a free-form diagnosis and do not say
+how it becomes an option. \todo{P}{retrieval corpus and index; KG construction, entity linking, coverage.}
+
+\textbf{Judge loop.} The judge returns correctness, completeness and safety in $[0,10]$ and short
+feedback for each report $R_e$, and $S_e$ is their weighted sum (0.6/0.2/0.2). If $\max_e S_e<\tau=8$, all
+active experts revise with the feedback, at most three times. In CAMEC one prompt scores, decides and
+writes the final report. We split it: the judge only scores, and code computes totals and decisions.
+
+\textbf{Consensus.} CAMEC weights experts by $w_e=\exp(S_e)/\sum_{e'}\exp(S_{e'})$ and supports a claim $a$
+by $\sum_{e:a\in A_e}w_e$, but realises this by prompting. For a multiple-choice question the claim that
+matters is the chosen option, so we compute it exactly:
+\begin{equation}
+  \hat{y}=\arg\max_{o\in O}\ \sum_{e} w_e\,\mathbf{1}[y_e=o],
+  \label{eq:vote}
+\end{equation}
+where $y_e$ is the letter chosen by expert $e$. We run both variants on identical reports.

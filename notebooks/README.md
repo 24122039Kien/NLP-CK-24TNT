@@ -13,4 +13,7 @@ not in notebooks.
 | `05_pipeline.ipynb` | GĐ 5–6 — full system and ablations | Kiên |
 | `06_analysis.ipynb` | GĐ 6 — tables, figures, error analysis (CPU) | Đăng |
 
+The repo is private: add a Kaggle secret `GITHUB_TOKEN` (read access to this repo) and turn on
+Internet and a GPU T4 before running. Notebooks 01 and 05 have not been run on Kaggle yet.
+
 Clear outputs before committing large notebooks.

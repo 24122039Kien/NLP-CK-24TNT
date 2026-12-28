@@ -31,6 +31,7 @@ experts:
 
 judge:
   temperature: 0.3
+  max_new_tokens: 512
   weights: {correctness: 0.6, completeness: 0.2, safety: 0.2}
   threshold: 8.0
   max_rounds: 3

@@ -19,3 +19,13 @@ answer:
   options: [A, B, C, D, E]
 
 results_dir: results
+
+engine:
+  backend: vllm              # vllm (Kaggle/Colab) | ollama (laptop); override with --backend
+  vllm: {setup: kaggle-fp16, num_ctx: 8192, gpus: 1, gpu_memory_utilization: 0.9, chunk: 1024}
+  ollama:
+    setup: local-q4          # 4-bit GGUF: never compare these numbers with fp16 runs
+    model: hf.co/Qwen/Qwen3-4B-GGUF:Q4_K_M
+    host: http://127.0.0.1:11500
+    num_ctx: 4096
+    parallel: 4

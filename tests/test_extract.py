@@ -32,3 +32,9 @@ def test_fallback_and_none():
 
 def test_respects_option_set():
     assert extract_answer("Đáp án: E", options="ABCD").letter is None
+
+
+def test_formats_seen_in_model_output():
+    for text, want in (("**Đáp án: B**", "B"), ("**Đáp án:** C", "C"), ("Đáp án: <D>", "D"), ("Đáp án là: A", "A"),
+                       ("正确答案为C", "C"), ("答案：<E>", "E"), ("答案是B。", "B"), ("Đáp án: A. Nam giới", "A")):
+        assert extract_answer(text).letter == want, text

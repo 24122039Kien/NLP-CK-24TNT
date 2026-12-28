@@ -1,6 +1,7 @@
 """Consensus over expert answers.
 
-(a) LLM synthesis — as in CAMEC (judge prompt, decision = "synthesize"); added in GĐ 5.
+(a) LLM synthesis — as in CAMEC: the judge model reads the reports with their scores
+    and weights and writes the final conclusion (prompts.synthesis_prompt, called by pipeline.py).
 (b) Weighted vote — our variant for multiple choice. With the option letter as the
     "claim", CAMEC Eq. 13–14 become:
         w_e      = softmax(S_e)

@@ -12,10 +12,11 @@ import re
 from dataclasses import dataclass
 
 _MARKER = re.compile(
-    r"(?:đáp\s*án(?:\s*(?:đúng|cuối\s*cùng))?|答案|answer)\s*(?:là|:|：|is)?\s*[\(\[\*\"']*\s*([A-Ea-e])(?![A-Za-zÀ-ỹ])",
+    r"(?:đáp\s*án(?:\s*(?:đúng|cuối\s*cùng))?|(?:正确)?答案|answer)"
+    r"[\s\*]*(?:là|为|是|is)?\s*[:：]?\s*[\(\[\*\"'<【（]*\s*([A-Ha-h])(?![A-Za-z\u00C0-\u1EF9])",
     flags=re.IGNORECASE,
 )
-_STANDALONE = re.compile(r"(?<![A-Za-zÀ-ỹ])([A-E])(?![A-Za-zÀ-ỹ])")
+_STANDALONE = re.compile(r"(?<![A-Za-zÀ-ỹ])([A-H])(?![A-Za-zÀ-ỹ])")
 
 
 @dataclass

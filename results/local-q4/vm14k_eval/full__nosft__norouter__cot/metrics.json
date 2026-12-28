@@ -1,0 +1,193 @@
+{
+  "run_id": "full__nosft__norouter__cot",
+  "n": 1000,
+  "accuracy": 0.508,
+  "ci95": [
+    0.477,
+    0.54
+  ],
+  "extraction": {
+    "marker": 995,
+    "fallback": 0,
+    "none": 5
+  },
+  "truncated": 0,
+  "by_difficulty": {
+    "Challenging": {
+      "acc": 0.44329896907216493,
+      "n": 97
+    },
+    "Easy": {
+      "acc": 0.5400593471810089,
+      "n": 337
+    },
+    "Hard": {
+      "acc": 0.7142857142857143,
+      "n": 7
+    },
+    "Medium": {
+      "acc": 0.49731663685152055,
+      "n": 559
+    }
+  },
+  "by_n_options": {
+    "2": {
+      "acc": 0.5760869565217391,
+      "n": 92
+    },
+    "3": {
+      "acc": 0.6363636363636364,
+      "n": 11
+    },
+    "4": {
+      "acc": 0.5,
+      "n": 896
+    },
+    "5": {
+      "acc": 0.0,
+      "n": 1
+    }
+  },
+  "by_specialty": {
+    "Endocrinology": {
+      "acc": 0.5697674418604651,
+      "n": 86
+    },
+    "Gastroenterology": {
+      "acc": 0.5752212389380531,
+      "n": 113
+    },
+    "Infectious Diseases": {
+      "acc": 0.6025641025641025,
+      "n": 78
+    },
+    "Nephrology": {
+      "acc": 0.38461538461538464,
+      "n": 26
+    },
+    "Obstetrics and Gynecology": {
+      "acc": 0.48863636363636365,
+      "n": 176
+    },
+    "Oncology": {
+      "acc": 0.42857142857142855,
+      "n": 21
+    },
+    "Pediatrics": {
+      "acc": 0.4838709677419355,
+      "n": 31
+    },
+    "Pulmonology": {
+      "acc": 0.47959183673469385,
+      "n": 98
+    },
+    "Toxicology": {
+      "acc": 0.24,
+      "n": 25
+    }
+  },
+  "cost_per_question": {
+    "calls": 4.014,
+    "prompt_tokens": 2217.808,
+    "output_tokens": 659.323,
+    "seconds": 5.39
+  },
+  "consensus": "vote",
+  "accuracy_vote": 0.508,
+  "accuracy_llm": 0.511,
+  "llm_answer_nobody_gave": 14,
+  "oracle_any_expert": 0.508,
+  "experts_per_question": 1.0,
+  "levels": {
+    "None": 1000
+  },
+  "rounds": {
+    "0": 584,
+    "1": 104,
+    "2": 33,
+    "3": 279
+  },
+  "revision": {
+    "accuracy_first_draft": 0.52,
+    "accuracy_final": 0.508,
+    "fixed": 40,
+    "broken": 52
+  },
+  "judge": {
+    "auroc_first_draft": 0.6198,
+    "accept_rate_first_draft": 0.584,
+    "accept_rate_when_wrong": 0.4917,
+    "unreadable_rounds": 0
+  },
+  "output_tokens_by_stage": {
+    "cot": 230.8,
+    "rag": 0.0,
+    "kg": 0.0,
+    "judge": 153.3,
+    "revise": 275.2,
+    "synthesis": 71.4
+  },
+  "config": {
+    "system": "camec",
+    "model": {
+      "backbone": "Qwen/Qwen3-4B",
+      "adapter": null,
+      "dtype": "float16",
+      "enable_thinking": false,
+      "max_new_tokens": 768,
+      "temperature": 0.0
+    },
+    "engine": {
+      "backend": "ollama",
+      "vllm": {
+        "setup": "kaggle-fp16",
+        "num_ctx": 8192,
+        "gpus": 1,
+        "gpu_memory_utilization": 0.9,
+        "chunk": 1024
+      },
+      "ollama": {
+        "setup": "local-q4",
+        "model": "hf.co/Qwen/Qwen3-4B-GGUF:Q4_K_M",
+        "host": "http://127.0.0.1:11500",
+        "num_ctx": 4096,
+        "parallel": 4
+      }
+    },
+    "router": {
+      "enabled": false,
+      "model": "Qwen/Qwen3-0.6B",
+      "adapter": "models/router",
+      "policy": {
+        "LOW": [
+          "cot"
+        ],
+        "MEDIUM": [
+          "cot",
+          "rag"
+        ],
+        "HIGH": [
+          "cot",
+          "rag",
+          "kg"
+        ]
+      }
+    },
+    "judge": {
+      "temperature": 0.3,
+      "max_new_tokens": 512,
+      "weights": {
+        "correctness": 0.6,
+        "completeness": 0.2,
+        "safety": 0.2
+      },
+      "threshold": 8.0,
+      "max_rounds": 3,
+      "consensus": [
+        "llm",
+        "vote"
+      ]
+    },
+    "seed": 42
+  }
+}

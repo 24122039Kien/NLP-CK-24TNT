@@ -1,0 +1,40 @@
+% ViCAMEC -- ACL short paper. Build: latexmk -pdf main.tex  (pdfLaTeX)
+% Do not change fonts, margins or spacing (course rule).
+\documentclass[11pt]{article}
+\usepackage[preprint]{acl}   % named authors + page numbers; switch to [final] before submission if page numbers are unwanted
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T5,T1]{fontenc}  % T5 = Vietnamese
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\newcommand{\vi}[1]{{\fontencoding{T5}\selectfont #1}}          % Vietnamese text
+\newcommand{\todo}[2]{\textcolor{red}{[\textbf{TODO #1:} #2]}}  % \todo{owner}{what}; none may remain on submission
+
+\title{ViCAMEC: Complexity-Aware Multi-Expert Collaboration\\ for Vietnamese Medical Question Answering}
+
+\author{\todo{K}{full names, student ids, topic code LMxx} \\
+  Introduction to Natural Language Processing, Final Project}
+
+\begin{document}
+\maketitle
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_problem}
+\input{sections/03_related_work}
+\input{sections/04_method}
+\input{sections/05_setup}
+\input{sections/06_results}
+\input{sections/07_conclusion}
+\input{sections/08_proposed}
+\input{sections/09_data_code}
+\bibliography{references}
+\appendix
+\input{sections/appendix}
+\end{document}

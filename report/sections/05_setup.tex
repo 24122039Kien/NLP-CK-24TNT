@@ -1,0 +1,21 @@
+% Owner: Dang. Evaluation-set facts (from results/data_stats.json) and inference settings drafted by Kien.
+\section{Experimental Setup}
+
+\textbf{Evaluation data.} The public VM14K release has 12{,}488 questions. We removed 1{,}175 duplicates,
+141 questions whose copies disagree on the answer, 210 with repeated options and 24 that were unusable,
+which leaves 10{,}938. From these we drew \textbf{1{,}000} test questions, stratified by difficulty and
+specialty (337 easy, 559 medium, 97 challenging, 7 hard). Random guessing gives 27.4\%, because 92 items have only two
+options. The other Hugging Face copy that offers a ``train'' split contains the same questions, so we did not train
+on it. The Chinese reference is \textbf{500} questions from the CMExam test set \citep{liu2023cmexam}.
+
+\textbf{Training and retrieval data.} \todo{Đ/H/P}{SFT, RAG and KG data; overlap check against both test sets.}
+
+\textbf{Systems.} B1: Qwen3-4B answers directly. B2: the CoT expert alone. B3: the RAG expert alone.
+B2\,+\,judge loop: the CoT expert with scoring and up to three revisions.
+All use Qwen3-4B without thinking mode and greedy decoding; the judge uses temperature 0.3 as in CAMEC.
+\todo{K}{main runs: fp16 with vLLM \citep{kwon2023vllm} on a Kaggle T4.}
+Preliminary runs use the 4-bit (Q4\_K\_M) model on a laptop GPU and are never compared with fp16 runs.
+
+\textbf{Metrics.} Accuracy with 95\% bootstrap intervals; exact McNemar tests on paired predictions;
+AUROC of judge scores against correctness; and calls and generated tokens per question. An output with
+no valid letter counts as wrong.

@@ -1,0 +1,4 @@
+# B2: Qwen3-4B with the CoT expert prompt, single pass, no judge.
+inherit: base.yaml
+run_id: b2_cot
+system: cot

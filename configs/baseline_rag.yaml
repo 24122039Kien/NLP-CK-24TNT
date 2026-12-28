@@ -1,0 +1,4 @@
+# B3: single RAG expert, no judge. Needs data/processed/context_rag_<split>.jsonl (GĐ 3).
+inherit: base.yaml
+run_id: b3_rag
+system: rag

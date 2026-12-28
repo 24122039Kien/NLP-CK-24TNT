@@ -1,0 +1,141 @@
+{
+  "run_id": "full__nosft__norouter__cot",
+  "n": 500,
+  "accuracy": 0.668,
+  "ci95": [
+    0.628,
+    0.712
+  ],
+  "extraction": {
+    "marker": 500,
+    "fallback": 0,
+    "none": 0
+  },
+  "truncated": 0,
+  "by_difficulty": {
+    "null": {
+      "acc": 0.668,
+      "n": 500
+    }
+  },
+  "by_n_options": {
+    "4": {
+      "acc": 0.5,
+      "n": 14
+    },
+    "5": {
+      "acc": 0.6728395061728395,
+      "n": 486
+    }
+  },
+  "by_specialty": {
+    "null": {
+      "acc": 0.668,
+      "n": 500
+    }
+  },
+  "cost_per_question": {
+    "calls": 2.384,
+    "prompt_tokens": 926.912,
+    "output_tokens": 276.828,
+    "seconds": 2.196
+  },
+  "consensus": "vote",
+  "accuracy_vote": 0.668,
+  "accuracy_llm": 0.668,
+  "llm_answer_nobody_gave": 0,
+  "oracle_any_expert": 0.668,
+  "experts_per_question": 1.0,
+  "levels": {
+    "None": 500
+  },
+  "rounds": {
+    "0": 452,
+    "1": 22,
+    "2": 4,
+    "3": 22
+  },
+  "revision": {
+    "accuracy_first_draft": 0.668,
+    "accuracy_final": 0.668,
+    "fixed": 4,
+    "broken": 4
+  },
+  "judge": {
+    "auroc_first_draft": 0.656,
+    "accept_rate_first_draft": 0.904,
+    "accept_rate_when_wrong": 0.8373,
+    "unreadable_rounds": 0
+  },
+  "output_tokens_by_stage": {
+    "cot": 169.2,
+    "rag": 0.0,
+    "kg": 0.0,
+    "judge": 68.8,
+    "revise": 38.8,
+    "synthesis": 4.0
+  },
+  "config": {
+    "system": "camec",
+    "model": {
+      "backbone": "Qwen/Qwen3-4B",
+      "adapter": null,
+      "dtype": "float16",
+      "enable_thinking": false,
+      "max_new_tokens": 768,
+      "temperature": 0.0
+    },
+    "engine": {
+      "backend": "ollama",
+      "vllm": {
+        "setup": "kaggle-fp16",
+        "num_ctx": 8192,
+        "gpus": 1,
+        "gpu_memory_utilization": 0.9,
+        "chunk": 1024
+      },
+      "ollama": {
+        "setup": "local-q4",
+        "model": "hf.co/Qwen/Qwen3-4B-GGUF:Q4_K_M",
+        "host": "http://127.0.0.1:11500",
+        "num_ctx": 4096,
+        "parallel": 4
+      }
+    },
+    "router": {
+      "enabled": false,
+      "model": "Qwen/Qwen3-0.6B",
+      "adapter": "models/router",
+      "policy": {
+        "LOW": [
+          "cot"
+        ],
+        "MEDIUM": [
+          "cot",
+          "rag"
+        ],
+        "HIGH": [
+          "cot",
+          "rag",
+          "kg"
+        ]
+      }
+    },
+    "judge": {
+      "temperature": 0.3,
+      "max_new_tokens": 512,
+      "weights": {
+        "correctness": 0.6,
+        "completeness": 0.2,
+        "safety": 0.2
+      },
+      "threshold": 8.0,
+      "max_rounds": 3,
+      "consensus": [
+        "llm",
+        "vote"
+      ]
+    },
+    "seed": 42
+  }
+}

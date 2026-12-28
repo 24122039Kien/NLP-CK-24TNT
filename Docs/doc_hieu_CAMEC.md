@@ -181,7 +181,7 @@ Dù tiếng Trung là một trong những ngôn ngữ được nói nhiều nh�
 >
 > CAMEC ghép cả ba hướng và thêm hai thứ: **router** (để không tĩnh) và **judge** (để có kiểm soát chất lượng).
 
-> **Liên hệ đồ án.** Báo cáo ACL của nhóm cũng phải có đoạn "đóng góp" ở cuối Introduction (yêu cầu môn học). Có thể mô phỏng cấu trúc này: (1) đưa CAMEC sang tiếng Việt, (2) biến thể đồng thuận bằng bỏ phiếu và đo chi phí thật, (3) phân tích router với nhãn độ khó độc lập.
+> **Liên hệ đồ án.** Báo cáo ACL của nhóm cũng phải có đoạn "đóng góp" ở cuối Introduction (yêu cầu môn học). Có thể mô phỏng cấu trúc này: (1) đưa CAMEC sang tiếng Việt, (2) biến thể đồng thuận bằng bỏ phiếu và đo chi phí thật, (3) phân tích router với nhãn độ khó có sẵn của VM14K (nhãn này phần lớn do LLM gán, xem mục 4.2).
 
 ---
 
@@ -311,7 +311,7 @@ Chiến lược định tuyến thích nghi này giảm số lần gọi chuyên
 > - Bài **không báo cáo độ chính xác của router**: Qwen3-0.6B bắt chước DeepSeek-R1 tốt đến đâu? Cũng không kiểm tra nhãn của DeepSeek-R1 có đáng tin không.
 > - Với câu trắc nghiệm kiến thức thuần (ví dụ 3), các chiều "triệu chứng" và "bệnh hiếm" không thật sự áp dụng được. Thang MCS được thiết kế cho ca lâm sàng.
 
-> **Liên hệ đồ án.** VM14K có sẵn **mức độ khó do người ra đề gán**, đây là nhãn độc lập. Nhóm có thể đo xem MCS/router có tương quan với độ khó thật không. Bài báo không làm được điều này.
+> **Liên hệ đồ án.** VM14K có sẵn **4 mức độ khó**. *(Đính chính 22/12: bản trước viết "do người ra đề gán, là nhãn độc lập" — sai. Bài báo VM14K cho biết nhãn thiếu được bổ sung bằng **GPT-4o / Gemini Flash**, sinh viên y chỉ kiểm tra một phần.)* Nhóm vẫn đo được mức tương quan giữa MCS/router và nhãn này, nhưng đó là **hai nhãn do LLM gán so với nhau**, không phải so với độ khó thật. Thước đo gần "độ khó thật" hơn là accuracy của chính Qwen3-4B trên từng mức LOW/MEDIUM/HIGH.
 
 ### 4.3. Suy luận đa chuyên gia song song (mục 3.3)
 
@@ -955,7 +955,7 @@ Ví dụ một thực thể bệnh: *bệnh protein phế nang* — triệu ch�
 | 3 | Không nói cách trích chữ cái đáp án từ báo cáo chẩn đoán | Khó tái lập; số có thể bị ảnh hưởng | Ép "Đáp án: X", báo cáo tỉ lệ trích thất bại |
 | 4 | Công thức đồng thuận (13–14) không thật sự được tính bằng code | Mô tả và cài đặt lệch nhau | Cài bỏ phiếu có trọng số, so với tổng hợp bằng LLM |
 | 5 | Judge là chính mô hình chuyên gia | Thiên vị, không bắt được lỗi chung (xem Bảng 7) | Đo AUROC giữa điểm judge và đúng/sai |
-| 6 | Không báo cáo độ chính xác router, không kiểm chất lượng nhãn DeepSeek-R1 | Không biết router có thật sự hiểu độ khó | Báo cáo accuracy/F1 router, Cohen's κ, đối chiếu độ khó VM14K |
+| 6 | Không báo cáo độ chính xác router, không kiểm chất lượng nhãn DeepSeek-R1 | Không biết router có thật sự hiểu độ khó | Báo cáo accuracy/F1 router, Cohen's κ, đối chiếu độ khó VM14K (nhãn do LLM gán) và accuracy theo từng mức router |
 | 7 | Ablation thiếu dòng đủ chuyên gia không router; không tách giai đoạn SFT; không ablation judge | Không biết đóng góp thật của từng phần | Bổ sung các dòng này |
 | 8 | Không có khoảng tin cậy, kiểm định thống kê | Chênh lệch nhỏ có thể là nhiễu | Bootstrap CI, McNemar |
 | 9 | Trọng số MCS, ngưỡng, τ, α–γ chọn tay | Không rõ độ nhạy | Nếu kịp: thử τ ∈ {7, 8, 9} |
@@ -970,7 +970,7 @@ Phần này nối bài báo với **4 câu hỏi cần duyệt** về dữ liệ
 ### Câu 1 — Tập đánh giá: VM14K, 1.000 câu?
 
 - **Bài báo làm gì:** đánh giá **chỉ bằng accuracy trên đề trắc nghiệm**, trên tập test đầy đủ.
-- **Hệ quả:** muốn "đúng bài toán của đề tài" thì tập đánh giá của nhóm cũng nên là **trắc nghiệm y khoa**. VM14K là lựa chọn tự nhiên cho tiếng Việt. VM14K còn có **mức độ khó**, cho phép làm phân tích router mà bài báo thiếu (điểm yếu #6).
+- **Hệ quả:** muốn "đúng bài toán của đề tài" thì tập đánh giá của nhóm cũng nên là **trắc nghiệm y khoa**. VM14K là lựa chọn tự nhiên cho tiếng Việt. VM14K còn có **mức độ khó** (do LLM gán, xem đính chính ở mục 4.2), dùng được làm đối chiếu phụ khi phân tích router (điểm yếu #6).
 - **Về cỡ 1.000 câu:** với accuracy khoảng 70%, khoảng tin cậy 95% rộng khoảng ±2.8 điểm. Ablation của bài báo có các chênh lệch 0.1–2.7 điểm. Vì vậy với 1.000 câu, nhóm chỉ kết luận chắc được các chênh lệch **khoảng 3 điểm trở lên**, hoặc dùng McNemar trên cặp dự đoán vì nhạy hơn. Tăng lên 2.000 câu thì khoảng tin cậy hẹp còn khoảng ±2.0 nhưng tốn gấp đôi GPU.
 
 ### Câu 2 — SFT giai đoạn 3 (dịch medical-o1) có cần không?
@@ -991,10 +991,10 @@ Phần này nối bài báo với **4 câu hỏi cần duyệt** về dữ liệ
 - **Bài báo:** **không** huấn luyện trên định dạng trắc nghiệm. Giai đoạn 2 là hội thoại tư vấn.
 - **Vì sao nhóm cần:** mô hình 4B nhỏ hơn dễ không tuân định dạng "Đáp án: X", làm tăng lỗi trích đáp án (điểm yếu #3).
 - **Hai phương án:**
-  - (a) Lấy từ split train của bản VM14K khác. Rẻ, nhưng phải kiểm kỹ không trùng tập đánh giá, và có thể làm mô hình "quen đề" VM14K, khiến so sánh kém công bằng với số công bố.
+  - (a) ~~Lấy từ split train của bản VM14K khác.~~ **Loại (22/12): rò rỉ dữ liệu.** `lengocquangLAB/VM14K` là đúng 12.488 câu của bản gốc, chỉ chia lại 95/5. "Train" của nó chứa gần hết tập đánh giá của nhóm.
   - (b) Tự sinh MCQ từ ViMedAQA bằng API. Sạch hơn, nhưng tốn công và chất lượng câu sinh ra chưa chắc.
   - (c) **Không SFT trên MCQ**, chỉ dạy định dạng qua prompt (vài ví dụ few-shot). Đơn giản nhất và giống bài báo nhất.
-- **Gợi ý:** thử (c) trước ở baseline. Nếu tỉ lệ trích thất bại cao (ví dụ trên 5%), mới làm (b).
+- **Gợi ý:** thử (c) trước ở baseline. Nếu tỉ lệ trích thất bại cao (ví dụ trên 5%), mới làm (b). Số đo ngày 22/12 nằm trong nhật ký của `implementation_plan.md`.
 
 ---
 

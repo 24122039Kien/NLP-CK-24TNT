@@ -1,0 +1,69 @@
+% Owner: Kien. All numbers below: results/local-q4 (4-bit) + scripts/judge_analysis.py, runs of 22/12/2026. Replace with kaggle-fp16 when it exists.
+\section{Results and Analysis}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccr}
+\toprule
+System & VM14K & CMExam & Tokens \\
+\midrule
+Random & 27.4 & 20.1 & -- \\
+B1 direct & 52.6 [49.5, 55.7] & 69.4 [65.0, 73.6] & 6 \\
+B2 CoT expert & 52.0 [48.9, 55.1] & 66.8 [62.6, 71.0] & 231 \\
+B2 + judge & 50.8 [47.7, 54.0] & 66.8 [62.8, 71.2] & 659 \\
+\bottomrule
+\end{tabular}
+\caption{Preliminary accuracy (\%) with 95\% intervals, and generated tokens per VM14K question. 4-bit Qwen3-4B,
+no fine-tuning. No system differs significantly from B1 (McNemar, $p>0.18$).}
+\label{tab:main}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+ & VM14K & CMExam \\
+\midrule
+AUROC of the judge score & 0.62 & 0.66 \\
+Correct drafts accepted ($S\ge\tau$) & 66.9\% & 93.7\% \\
+Wrong drafts accepted ($S\ge\tau$) & 49.2\% & 83.7\% \\
+\midrule
+Drafts sent to revision & 416 & 48 \\
+\quad wrong $\to$ right & 40 & 4 \\
+\quad right $\to$ wrong & 52 & 4 \\
+\bottomrule
+\end{tabular}
+\caption{Behaviour of the judge and of revision when the judge is the same model as the expert.}
+\label{tab:judge}
+\end{table}
+
+All results so far use the 4-bit model without fine-tuning.
+\todo{all}{fp16 runs; RAG, KG, router and SFT rows; 80 labelled errors.}
+
+\textbf{Step-by-step reasoning does not help here.} CoT uses 38 times more tokens than a direct answer on
+VM14K, with no measurable gain (Table~\ref{tab:main}; $p=0.75$ on VM14K, $p=0.19$ on CMExam). This is
+not an answer-extraction problem: every CoT output contained a readable final answer and none was cut off. B1 and B2
+choose the same option for only 639 of 1{,}000 VM14K questions, and at least one of them is right for 64.8\%.
+
+\textbf{The judge is a weak filter.} Its scores rank a correct draft above a wrong one only somewhat more
+often than chance (Table~\ref{tab:judge}; 95\% intervals 0.59--0.65 and 0.61--0.70). Of the VM14K drafts, 74\% receive a
+total of exactly 7 or 8, on either side of $\tau$, so half of the wrong drafts pass. On CMExam the same threshold
+accepts 90\% of all drafts. A fixed $\tau$ thus does not mean the same in both languages.
+
+\textbf{Revision costs tokens and does not improve accuracy.} On VM14K it breaks slightly more answers than it fixes
+(52 vs.\ 40, $p=0.25$), and accuracy is not above the first draft's 52.0\% after one, two or three rounds (50.5, 50.3,
+50.8). Of the 416 rejected drafts, 264 are still rejected after three rounds. Judge and revisions bring the cost to
+4.0 calls and 2.9 times the tokens of B2, which a count of experts per question would not show.
+
+\textbf{Consensus.} With one expert, synthesis should only copy its answer. On VM14K the LLM still changed the
+outcome for 16 questions, and for 14 it returned an option the expert had not chosen. Accuracy is the same within noise (51.1 vs.\ 50.8 for the
+vote, $p=0.55$), but the vote is free and traceable. The real test needs three experts.
+
+\textbf{Two examples.} (1)~Asked for the cause of haemophilia~B, the expert rules out factor~IX, the correct option, and answers factor~VIII, which
+is haemophilia~A. The judge gives 9.6 and calls the conclusion accurate. (2)~For ``Is HELLP a severe complication of
+pre-eclampsia?'' (``HELP'' in the item) the first draft is right (``yes'') and scores 7.0. The revision changes it to ``no'' and scores 9.8. In both, the
+judge rewards a fluent but wrong argument and does not notice the wrong fact. This agrees with \citet{huang2024selfcorrect} and suggests
+that external evidence (RAG, KG) matters more than further self-review.

@@ -4,3 +4,4 @@ run_id: b1_zeroshot
 system: direct
 model:
   adapter: null
+  max_new_tokens: 24         # just "Đáp án: X"
