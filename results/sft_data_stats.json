@@ -1,0 +1,77 @@
+{
+  "seed": 42,
+  "eval_files_checked": {
+    "vm14k_eval.jsonl": 1000,
+    "cmexam_eval.jsonl": 500
+  },
+  "s3_translated_vi": false,
+  "replay_ratio": 0.15,
+  "checkpoints": {
+    "s1_domain": "models/sft_s1",
+    "s2_instruction": "models/sft_s12",
+    "s3_reasoning": "models/sft_s3"
+  },
+  "post_mix_leakage_hits": {
+    "s1_domain": 0,
+    "s2_instruction": 0,
+    "s3_reasoning": 0
+  },
+  "s1_filter": {
+    "input": 16344,
+    "dropped_dup": 8,
+    "dropped_len": 67,
+    "dropped_leak": 0,
+    "kept": 16269
+  },
+  "s2_filter": {
+    "input": 39865,
+    "dropped_dup": 2,
+    "dropped_len": 23,
+    "dropped_leak": 0,
+    "kept": 39840
+  },
+  "s3_filter": {
+    "input": 19704,
+    "dropped_dup": 0,
+    "dropped_len": 2621,
+    "dropped_leak": 0,
+    "kept": 17083
+  },
+  "s3_post_translate_filter": null,
+  "s1_final": {
+    "n": 6000,
+    "n_replay": 0,
+    "replay_share": 0.0,
+    "sources": {
+      "vihealthqa": 3000,
+      "vietnamese_medical_qa": 3000
+    },
+    "mean_chars": 712.9,
+    "max_chars": 3557
+  },
+  "s2_final": {
+    "n": 4706,
+    "n_replay": 706,
+    "replay_share": 0.15,
+    "sources": {
+      "vimedaqa": 4000,
+      "vietnamese_medical_qa": 346,
+      "vihealthqa": 360
+    },
+    "mean_chars": 716.5,
+    "max_chars": 3360
+  },
+  "s3_final": {
+    "n": 2353,
+    "n_replay": 353,
+    "replay_share": 0.15,
+    "sources": {
+      "medical_o1_sft": 2000,
+      "vimedaqa": 152,
+      "vietnamese_medical_qa": 95,
+      "vihealthqa": 106
+    },
+    "mean_chars": 2380.7,
+    "max_chars": 3600
+  }
+}
