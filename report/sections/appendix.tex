@@ -9,4 +9,37 @@ thông tin trong đề ủng hộ. Lưu ý: Suy luận phải dựa trên thông
 nhân mà đề không nhắc đến; Quá trình suy luận phải nhất quán logic, cấu trúc rõ ràng, tối đa khoảng 200 từ.
 \dots\ Dòng cuối cùng bắt buộc ghi đúng định dạng: Đáp án: <một chữ cái trong A, B, C, D>}\par}
 
-\todo{H/P/Đ}{SFT hyperparameters; example retrieved documents and subgraph; accuracy by specialty; three worked examples.}
+\section{Hierarchical SFT Details}
+\label{app:sft}
+
+All three SFT stages train \texttt{Qwen/Qwen3-4B} on a Kaggle T4 GPU (4-bit NF4 with double quantization,
+\texttt{fp16} compute, gradient checkpointing, \texttt{paged\_adamw\_8bit}, batch size $2{\times}4$ gradient
+accumulation, max length 1{,}024, cosine schedule with 5\% warmup, 1 epoch/stage, seed~42). LoRA adapters
+($r{=}16$, $\alpha{=}32$, dropout $0.05$) target \texttt{q/k/v/o/gate/up/down\_proj}. Every stage is
+deduplicated, length-filtered ($\le$3{,}600 chars), and checked against both \texttt{vm14k\_eval} (1{,}000)
+and \texttt{cmexam\_eval} (500) with zero post-mix overlap.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Stage (Adapter) & Final $n$ (Replay) & LR & Steps & Loss & T4 Time & VM14K-200 Acc (95\% CI) & Marker / Fallb. / None \\
+\midrule
+S1 (\texttt{sft\_s1})  & 6{,}000 (0\%)   & $1.5{\times}10^{-5}$ & 750 & 1.828 & 101.1m & \textbf{55.0\%} [48.0, 61.5] & 17 / 181 / 2 \\
+S2 (\texttt{sft\_s12}) & 4{,}706 (15\%)  & $1.0{\times}10^{-5}$ & 589 & 1.466 & 79.3m  & 53.0\% [46.0, 60.0]          & 4 / 196 / 0 \\
+S3 (\texttt{sft\_s3})  & 2{,}353 (15\%)  & $5.0{\times}10^{-6}$ & 295 & 1.522 & 79.4m  & 53.5\% [46.5, 60.5]          & \textbf{120} / 79 / 1 \\
+\bottomrule
+\end{tabular}
+\caption{Three-stage QLoRA SFT training summary (\texttt{results/sft\_train\_summary.json}) and quick B1
+zero-shot evaluation on the first 200 items of \texttt{vm14k\_eval} (\texttt{kaggle-fp16}, vLLM). Stage~3
+retains English CoT (\texttt{s3\_translated\_vi: false}) with 15\% Vietnamese replay.}
+\label{tab:sft_stages}
+\end{table*}
+
+Table~\ref{tab:sft_stages} summarises training and the 200-question stage check. While \texttt{sft\_s1}
+achieves the highest direct-answer accuracy (55.0\%, overlapping 95\% CIs with \texttt{sft\_s12} and
+\texttt{sft\_s3}), \texttt{sft\_s12} and \texttt{sft\_s3} eliminate output truncation (5$\to$0), and
+\texttt{sft\_s3} raises strict ``\vi{Đáp án: X}'' format compliance from 2\% (4/200) to 60\% (120/200).
+
+\todo{P/Đ}{example retrieved documents and subgraph; accuracy by specialty; three worked examples.}

@@ -8,7 +8,13 @@ specialty (337 easy, 559 medium, 97 challenging, 7 hard). Random guessing gives 
 options. The other Hugging Face copy that offers a ``train'' split contains the same questions, so we did not train
 on it. The Chinese reference is \textbf{500} questions from the CMExam test set \citep{liu2023cmexam}.
 
-\textbf{Training and retrieval data.} \todo{Đ/H/P}{SFT, RAG and KG data; overlap check against both test sets.}
+\textbf{Training and retrieval data.} For SFT (13{,}059 total instances across three stages), Stage~1 uses
+6{,}000 Vietnamese QA pairs (3{,}000 ViHealthQA + 3{,}000 \texttt{vietnamese-medical-qa}); Stage~2 uses
+4{,}000 ViMedAQA \citep{tran2024vimedaqa} instructions plus 706 Stage~1 replay items (4{,}706 total, 15\%);
+and Stage~3 uses 2{,}000 English \texttt{medical-o1-reasoning-SFT} examples plus 353 Stage~1--2 replay items
+(2{,}353 total, 15\%). All SFT items are deduplicated, capped at 3{,}600 characters ($\approx$1{,}024 tokens),
+and verified for zero exact or 8-gram overlap against both the VM14K (1{,}000) and CMExam (500) test sets;
+VM14K is never used in SFT. \todo{Đ/P}{RAG, KG, and router training data and overlap checks.}
 
 \textbf{Systems.} B1: Qwen3-4B answers directly. B2: the CoT expert alone. B3: the RAG expert alone.
 B2\,+\,judge loop: the CoT expert with scoring and up to three revisions.

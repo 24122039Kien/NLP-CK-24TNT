@@ -30,7 +30,18 @@ one Qwen3-4B. The dashed feedback goes to every active expert.}
 
 Figure~\ref{fig:pipeline} shows the pipeline.
 
-\textbf{Fine-tuning.} \todo{H}{three QLoRA stages, data, replay, learning rates; differences from CAMEC.}
+\textbf{Fine-tuning.} Following CAMEC's three-stage hierarchy, we adapt Qwen3-4B \citep{yang2025qwen3}
+sequentially with 4-bit NF4 QLoRA \citep{dettmers2023qlora} in \texttt{fp16} (Kaggle T4 lacks \texttt{bf16}),
+applying LoRA \citep{hu2022lora} ($r{=}16$, $\alpha{=}32$, dropout $0.05$) to all seven attention and MLP
+projections. Stage~1 (\texttt{sft\_s1}, domain adaptation) trains on Vietnamese medical QA; Stage~2
+(\texttt{sft\_s12}, instruction following) continues from \texttt{sft\_s1} on abstractive QA; Stage~3
+(\texttt{sft\_s3}, clinical reasoning) continues from \texttt{sft\_s12} on step-by-step clinical CoT.
+Stages~2 and~3 interleave 15\% replay from prior stages to curb forgetting, each running for 1 epoch with
+cosine decay at CAMEC's learning rates ($1.5{\times}10^{-5}$, $1.0{\times}10^{-5}$, $5.0{\times}10^{-6}$).
+We save every stage's adapter for ablation. Compared to CAMEC (Qwen3-8B, \texttt{bf16}, $\sim$340k Chinese
+samples), our SFT uses a 4B quantized backbone, $\sim$30$\times$ fewer samples, Vietnamese QA for Stages~1--2,
+and retains English CoT in Stage~3 (with 15\% Vietnamese replay) to avoid machine-translation terminology
+errors; Qwen3 thinking mode is disabled throughout. Details appear in Appendix~\ref{app:sft}.
 
 \textbf{Router.} \todo{Đ}{MCS rubric, labelling model, Qwen3-0.6B classifier.}
 
