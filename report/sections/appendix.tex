@@ -65,6 +65,16 @@ disease\,$\to$\,drug edges), contraindications and side effects. All 1{,}051 ans
 hand-written synonym groups (30 matched an entity). The graph is noisy: some treatments appear as drugs, and some edges hold
 generic phrases.
 
+\textbf{Chinese KG.} \texttt{medical.json} has 8{,}808 diseases, 5{,}998 symptoms and 3{,}828 drugs, the
+counts CAMEC reports. We keep its eight relation types.
+
+\textbf{Entity linking.} Matching runs over syllables (Vietnamese) or characters (Chinese). A lone
+Vietnamese syllable is linked only if it is a disease name such as \vi{sốt} (fever), because most are
+common words (\vi{cơ}, \vi{phổi}). The embedding fallback also requires two shared syllables or
+characters: without that, fragments such as \vi{con} matched unrelated entities. After the
+question--option edges, the linked entities take turns, and each keeps at most five incoming edges per
+relation, so a common symptom cannot fill the context with the diseases that list it.
+
 \textbf{Example} (a question we wrote; real output). For ``\vi{Biến chứng nguy hiểm nhất của sốt xuất
 huyết là gì?}'' with options \vi{Sốc / Viêm gan / Viêm phổi / Suy thận}, the top passage is the
 ViMedAQA section on dengue shock syndrome. The KG context starts:
