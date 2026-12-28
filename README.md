@@ -1,5 +1,7 @@
 # ViCAMEC — Complexity-Aware Multi-Expert Collaboration for Vietnamese Medical QA
 
+**[Phân công nhóm 24–31/12 · việc cần làm, hạn và file bàn giao](PHAN_CONG.md)**
+
 Final project for **Introduction to NLP** (topic `<LMxx>`, to be filled in).
 
 We adapt **CAMEC** (Wu et al., ACL 2026, [2026.acl-long.1781](Docs/2026.acl-long.1781.pdf)) from Chinese to **Vietnamese** medical multiple-choice question answering. A Chinese subset is kept as a reference point to the original paper.
