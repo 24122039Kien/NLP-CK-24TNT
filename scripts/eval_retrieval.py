@@ -7,12 +7,17 @@
     python scripts/eval_retrieval.py machine --labels labels.json
         -> fills `relevant_machine` and `machine_reason` from a JSON list of
            {id, rank, relevant, reason}, and copies the label into `relevant` where it is empty.
-    python scripts/eval_retrieval.py score --split vm14k_eval [--reviewer NAME]
+    python scripts/eval_retrieval.py review --split vm14k_eval
+        -> data/processed/retrieval_review_<split>.html: a page to review the labels question by
+           question in a browser, offline; its "Xuất CSV" button downloads the reviewed sheet.
+    python scripts/eval_retrieval.py score --split vm14k_eval [--reviewer NAME] [--sheet CSV]
         -> results/rag_stats.json["manual_<split>"]: the machine scores, and, with --reviewer,
            the scores of the reviewed column `relevant` and the number of labels the reviewer changed.
+           --sheet takes the CSV downloaded from the review page and, once it passes the checks,
+           copies it over data/processed/retrieval_label_<split>.csv.
 
 Rubric: a passage is relevant (1) when it states a fact needed to choose or exclude an option of
-the question, else 0. To review: open the CSV in Excel or Google Sheets (wrap text), read
+the question, else 0. To review: use the review page, or open the CSV in Excel (wrap text), read
 `machine_reason`, and correct `relevant` where you disagree; write why in `note`.
 
 The CSV holds VM14K question text, so it stays in data/processed/ (not committed): the VM14K
@@ -111,7 +116,22 @@ def labels_of(by_q: dict[str, list[dict]], column: str) -> dict[str, list[int]]:
     return out
 
 
-def score(split: str, reviewer: str | None, labelled_by: str | None) -> None:
+def review(split: str) -> None:
+    rows = read_sheet(sheet_path(split))
+    gold = {d["id"]: d["answer"] for d in read_jsonl(ROOT / f"data/processed/{split}.jsonl")}
+    data = {"split": split, "fields": FIELDS, "rows": rows, "gold": {r["id"]: gold[r["id"]] for r in rows}}
+    page = (ROOT / "scripts/retrieval_review.html").read_text(encoding="utf-8")
+    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    out = ROOT / f"data/processed/retrieval_review_{split}.html"
+    out.write_text(page.replace("__DATA__", payload), encoding="utf-8")
+    print(f"{out}: {len({r['id'] for r in rows})} questions, {len(rows)} passages")
+
+
+def score(split: str, reviewer: str | None, labelled_by: str | None, sheet: Path | None = None) -> None:
+    if sheet is not None:
+        rows = read_sheet(sheet)
+        check_rows(split, rows)
+        write_sheet(sheet_path(split), rows)
     by_q = check_rows(split, read_sheet(sheet_path(split)))
     stats_path = ROOT / "results/rag_stats.json"
     stats: dict = {"questions": len(by_q), "ids_checked": True}
@@ -135,12 +155,13 @@ def score(split: str, reviewer: str | None, labelled_by: str | None) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["sample", "machine", "score"])
+    ap.add_argument("action", choices=["sample", "machine", "review", "score"])
     ap.add_argument("--split", default="vm14k_eval")
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--labels", type=Path, help="machine: JSON list of {id, rank, relevant, reason}")
     ap.add_argument("--reviewer", help="score: name of the person who reviewed every row of `relevant`")
     ap.add_argument("--labelled-by", help="score: who or what made the machine labels")
+    ap.add_argument("--sheet", type=Path, help="score: reviewed CSV to check and copy over the label sheet")
     a = ap.parse_args()
     if a.action == "sample":
         sample(a.split, a.n)
@@ -148,8 +169,10 @@ def main() -> None:
         if a.labels is None:
             raise SystemExit("machine needs --labels")
         machine(a.split, a.labels)
+    elif a.action == "review":
+        review(a.split)
     else:
-        score(a.split, a.reviewer, a.labelled_by)
+        score(a.split, a.reviewer, a.labelled_by, a.sheet)
 
 
 if __name__ == "__main__":

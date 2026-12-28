@@ -95,8 +95,10 @@ the same ids, and re-checks the corpora with `leakage.find_leaks`. It writes the
 
 Retrieval precision@3 (`scripts/eval_retrieval.py`): `sample` writes
 `processed/retrieval_label_vm14k_eval.csv` with the passages as the expert saw them; `machine` fills
-`relevant_machine` from LLM labels and copies them into the empty `relevant` cells; after a person
-corrects `relevant`, `score --reviewer NAME` records both scores and the number of labels changed.
+`relevant_machine` from LLM labels and copies them into the empty `relevant` cells; `review` writes
+`processed/retrieval_review_vm14k_eval.html`, an offline page to check them question by question, whose
+export is the same CSV; after a person corrects `relevant`, `score --reviewer NAME [--sheet CSV]`
+records both scores and the number of labels changed.
 
 ## Leakage: read before making SFT, RAG or router data
 

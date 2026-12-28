@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Rà nhãn truy xuất</title>
+<!-- Template for `python scripts/eval_retrieval.py review`, which fills in the data script below. -->
+<style>
+  :root { --line: #d8dbe0; --muted: #5f6670; --ok: #1d7a46; --warn: #a15c00; --bg: #f6f7f9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; color: #1f2328; background: var(--bg); }
+  header { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid var(--line);
+           padding: 10px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  #progress { color: var(--muted); font-variant-numeric: tabular-nums; }
+  button { font: inherit; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  button.primary { background: #1f2328; color: #fff; border-color: #1f2328; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px 20px 80px; }
+  .rubric { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; }
+  .q { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 18px; }
+  .q.done { border-color: var(--ok); }
+  .qhead { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .qhead .meta { color: var(--muted); font-size: 13px; }
+  .qtext { white-space: pre-wrap; margin-top: 6px; font-weight: 500; }
+  .gold { color: var(--ok); font-size: 13px; margin-top: 4px; }
+  .p { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .p .meta { color: var(--muted); font-size: 13px; }
+  .doc { white-space: pre-wrap; margin: 6px 0; max-height: 320px; overflow: auto; background: var(--bg); padding: 8px 10px; border-radius: 6px; }
+  .machine { font-size: 13px; color: var(--muted); }
+  .machine b { color: #1f2328; }
+  .choose { display: flex; gap: 14px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .choose label { cursor: pointer; }
+  .changed { color: var(--warn); font-size: 13px; font-weight: 600; }
+  .note { flex: 1; min-width: 240px; font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  .qfoot { padding: 10px 14px; display: flex; gap: 12px; align-items: center; }
+  .qfoot .state { color: var(--muted); font-size: 13px; }
+  .q.done .qfoot .state { color: var(--ok); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <span id="progress"></span>
+  <button class="primary" id="export">Xuất CSV</button>
+</header>
+<main>
+  <div class="rubric">
+    <b>Tiêu chí:</b> chọn <b>1</b> khi đoạn văn nêu một dữ kiện cần để chọn hoặc loại một phương án của câu hỏi; ngược lại chọn <b>0</b>.
+    Đọc nhãn và lý do của máy, giữ nguyên nếu đồng ý, đổi nếu không, ghi lý do vào ô ghi chú.
+    Xong mỗi câu thì bấm <b>Xác nhận câu này</b>. Tiến độ được lưu trong trình duyệt, đóng trang rồi mở lại vẫn còn.
+  </div>
+  <div id="list"></div>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const KEY = "retrieval-review-" + DATA.split;
+const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+const state = { label: saved.label || {}, note: saved.note || {}, confirmed: saved.confirmed || {} };
+const rk = r => r.id + "|" + r.rank;
+for (const r of DATA.rows) {
+  if (!(rk(r) in state.label)) state.label[rk(r)] = r.relevant;
+  if (!(rk(r) in state.note)) state.note[rk(r)] = r.note;
+}
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+const questions = [];
+for (const r of DATA.rows) {
+  let q = questions[questions.length - 1];
+  if (!q || q.id !== r.id) questions.push(q = { id: r.id, rows: [] });
+  q.rows.push(r);
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function progress() {
+  const done = questions.filter(q => state.confirmed[q.id]).length;
+  const changed = DATA.rows.filter(r => state.label[rk(r)] !== r.relevant_machine).length;
+  document.getElementById("progress").textContent =
+    `Đã xác nhận ${done}/${questions.length} câu · đã đổi ${changed}/${DATA.rows.length} nhãn so với máy`;
+}
+
+function render() {
+  document.getElementById("title").textContent = "Rà nhãn truy xuất · " + DATA.split;
+  const list = document.getElementById("list");
+  questions.forEach((q, i) => {
+    const card = el("section", "q" + (state.confirmed[q.id] ? " done" : ""));
+    const head = el("div", "qhead");
+    head.append(el("div", "meta", `Câu ${i + 1}/${questions.length} · ${q.id}`),
+                el("div", "qtext", q.rows[0].question));
+    if (DATA.gold[q.id]) head.append(el("div", "gold", "Đáp án đúng: " + DATA.gold[q.id]));
+    card.append(head);
+    for (const r of q.rows) {
+      const p = el("div", "p");
+      p.append(el("div", "meta", `Đoạn ${r.rank} · ${r.doc_id} · cosine ${r.score}`), el("div", "doc", r.document));
+      const m = el("div", "machine");
+      m.append("Máy gán: ", el("b", "", r.relevant_machine), " — " + r.machine_reason);
+      p.append(m);
+      const row = el("div", "choose");
+      const flag = el("span", "changed");
+      const showFlag = () => { flag.textContent = state.label[rk(r)] !== r.relevant_machine ? "đã đổi" : ""; };
+      for (const v of ["0", "1"]) {
+        const lab = el("label");
+        const inp = el("input");
+        inp.type = "radio"; inp.name = rk(r); inp.value = v; inp.checked = state.label[rk(r)] === v;
+        inp.addEventListener("change", () => { state.label[rk(r)] = v; save(); showFlag(); progress(); });
+        lab.append(inp, " " + v);
+        row.append(lab);
+      }
+      const note = el("input", "note");
+      note.placeholder = "ghi chú (lý do khi đổi nhãn)";
+      note.value = state.note[rk(r)] || "";
+      note.addEventListener("input", () => { state.note[rk(r)] = note.value; save(); });
+      row.append(flag, note);
+      showFlag();
+      p.append(row);
+      card.append(p);
+    }
+    const foot = el("div", "qfoot");
+    const btn = el("button", "", "Xác nhận câu này");
+    const st = el("span", "state");
+    const showState = () => {
+      st.textContent = state.confirmed[q.id] ? "Đã xác nhận" : "Chưa xác nhận";
+      btn.textContent = state.confirmed[q.id] ? "Bỏ xác nhận" : "Xác nhận câu này";
+      card.classList.toggle("done", !!state.confirmed[q.id]);
+    };
+    btn.addEventListener("click", () => { state.confirmed[q.id] = !state.confirmed[q.id]; save(); showState(); progress(); });
+    foot.append(btn, st);
+    showState();
+    card.append(foot);
+    list.append(card);
+  });
+  progress();
+}
+
+function csvCell(v) { return '"' + String(v ?? "").replace(/"/g, '""') + '"'; }
+
+document.getElementById("export").addEventListener("click", () => {
+  const left = questions.filter(q => !state.confirmed[q.id]).length;
+  if (left && !confirm(`Còn ${left} câu chưa xác nhận. Vẫn xuất CSV (chỉ để lưu tạm)?`)) return;
+  const lines = [DATA.fields.map(csvCell).join(",")];
+  for (const r of DATA.rows) {
+    const out = { ...r, relevant: state.label[rk(r)], note: state.note[rk(r)] || "" };
+    lines.push(DATA.fields.map(f => csvCell(out[f])).join(","));
+  }
+  const blob = new Blob(["\ufeff" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+  const a = el("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `retrieval_label_${DATA.split}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+render();
+</script>
+</body>
+</html>
