@@ -19,15 +19,16 @@ router:
 experts:
   rag:
     embedding_model: Qwen/Qwen3-Embedding-0.6B
-    index_vi: data/indexes/faiss_vi.index
+    index_vi: data/indexes/faiss_vi.index      # documents: data/indexes/docs_vi.jsonl (row i = vector i)
     index_zh: data/indexes/faiss_zh.index
     top_k: 3
-    nprobe: 16
+    nprobe: 16                                 # IVF only; below 50k documents the index is exact (flat)
   kg:
-    graph_vi: data/indexes/kg_vi.gpickle
-    graph_zh: data/indexes/kg_zh.gpickle
+    graph_vi: data/indexes/kg_vi.json.gz       # gzipped JSON, not pickle (files are shared between members)
+    graph_zh: data/indexes/kg_zh.json.gz
     radius: 1
     max_edges: 30
+    embedding_threshold: 0.8                   # linking fallback when no entity name matches
 
 judge:
   temperature: 0.3

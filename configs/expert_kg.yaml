@@ -1,0 +1,5 @@
+# KG expert alone, single pass, no judge: smoke test of GĐ 3b and a reference for the ablation.
+# Needs data/processed/context_kg_<split>.jsonl (python -m vicamec.experts.kg --split <split>).
+inherit: base.yaml
+run_id: kg_only
+system: kg

@@ -1,0 +1,171 @@
+{
+  "build_zh": {
+    "source": "https://raw.githubusercontent.com/liuhuanyong/QASystemOnMedicalKG/master/data/medical.json",
+    "records": 8808,
+    "raw_counts": {
+      "diseases": 8807,
+      "symptoms": 5998,
+      "drugs": 3828,
+      "checks": 3353,
+      "departments": 54,
+      "foods": 4870,
+      "drug_products": 17318
+    },
+    "camec_appendix_d2": {
+      "entities": 40276,
+      "diseases": 8808,
+      "symptoms": 5998,
+      "drugs": 3828,
+      "relations": 291503,
+      "relation_types": 11
+    },
+    "graph": {
+      "entities": 22307,
+      "relations": 247151,
+      "aliases": 23355,
+      "entity_types": {
+        "disease": 8796,
+        "symptom": 5576,
+        "drug": 3809,
+        "check": 3220,
+        "treatment": 517,
+        "food": 337,
+        "department": 52
+      },
+      "relation_types": {
+        "thuoc": 59507,
+        "trieu_chung": 54543,
+        "xet_nghiem": 39204,
+        "kieng_an": 22131,
+        "nen_an": 22028,
+        "dieu_tri": 21017,
+        "chuyen_khoa": 16758,
+        "bien_chung": 11963
+      },
+      "heads_with_edges": 8795
+    },
+    "note": "relations kept: symptom, complication, check, cure way, drugs, department, food; not kept: recipes, drug producers, free-text fields (cause, prevention, description)"
+  },
+  "build_vi": {
+    "articles": 1051,
+    "parsed": 1051,
+    "failed": 0,
+    "aliases_dropped_other_article": 104,
+    "synonym_groups_used": 30,
+    "articles_by_kind": {
+      "disease": 609,
+      "drug": 442
+    },
+    "models": {
+      "hf.co/Qwen/Qwen3-4B-GGUF:Q4_K_M": 1051
+    },
+    "mean_seconds_per_call": 13.15,
+    "graph": {
+      "entities": 11973,
+      "relations": 20821,
+      "aliases": 14189,
+      "entity_types": {
+        "symptom": 3488,
+        "disease": 2094,
+        "cause": 1553,
+        "treatment": 1075,
+        "drug": 1072,
+        "prevention": 909,
+        "check": 811,
+        "condition": 693,
+        "department": 278
+      },
+      "relation_types": {
+        "trieu_chung": 4488,
+        "tac_dung_phu": 3115,
+        "thuoc": 2841,
+        "nguyen_nhan": 2472,
+        "dieu_tri": 1564,
+        "phong_ngua": 1555,
+        "xet_nghiem": 1472,
+        "chong_chi_dinh": 1261,
+        "chuyen_khoa": 1044,
+        "bien_chung": 1009
+      },
+      "heads_with_edges": 2067
+    }
+  },
+  "graph_vi": {
+    "entities": 11973,
+    "relations": 20821,
+    "aliases": 14189,
+    "entity_types": {
+      "symptom": 3488,
+      "disease": 2094,
+      "cause": 1553,
+      "treatment": 1075,
+      "drug": 1072,
+      "prevention": 909,
+      "check": 811,
+      "condition": 693,
+      "department": 278
+    },
+    "relation_types": {
+      "trieu_chung": 4488,
+      "tac_dung_phu": 3115,
+      "thuoc": 2841,
+      "nguyen_nhan": 2472,
+      "dieu_tri": 1564,
+      "phong_ngua": 1555,
+      "xet_nghiem": 1472,
+      "chong_chi_dinh": 1261,
+      "chuyen_khoa": 1044,
+      "bien_chung": 1009
+    },
+    "heads_with_edges": 2067
+  },
+  "coverage_vm14k_eval": {
+    "n": 1000,
+    "linked_any": 0.934,
+    "linked_by_string": 0.801,
+    "linked_by_embedding_only": 0.133,
+    "linked_in_question": 0.75,
+    "gold_option_linked": 0.239,
+    "question_option_path": 0.032,
+    "mean_anchors": 2.4,
+    "mean_edges": 13.6,
+    "no_edge": 0.066
+  },
+  "graph_zh": {
+    "entities": 22307,
+    "relations": 247151,
+    "aliases": 23355,
+    "entity_types": {
+      "disease": 8796,
+      "symptom": 5576,
+      "drug": 3809,
+      "check": 3220,
+      "treatment": 517,
+      "food": 337,
+      "department": 52
+    },
+    "relation_types": {
+      "thuoc": 59507,
+      "trieu_chung": 54543,
+      "xet_nghiem": 39204,
+      "kieng_an": 22131,
+      "nen_an": 22028,
+      "dieu_tri": 21017,
+      "chuyen_khoa": 16758,
+      "bien_chung": 11963
+    },
+    "heads_with_edges": 8795
+  },
+  "coverage_cmexam_eval": {
+    "n": 500,
+    "linked_any": 0.84,
+    "linked_by_string": 0.644,
+    "linked_by_embedding_only": 0.196,
+    "linked_in_question": 0.676,
+    "gold_option_linked": 0.24,
+    "question_option_path": 0.1,
+    "mean_anchors": 2.79,
+    "mean_edges": 18.1,
+    "no_edge": 0.176
+  }
+}

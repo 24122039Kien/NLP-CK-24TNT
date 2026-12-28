@@ -4,7 +4,7 @@ Final project for **Introduction to NLP** (topic `<LMxx>`, to be filled in).
 
 We adapt **CAMEC** (Wu et al., ACL 2026, [2026.acl-long.1781](Docs/2026.acl-long.1781.pdf)) from Chinese to **Vietnamese** medical multiple-choice question answering. A Chinese subset is kept as a reference point to the original paper.
 
-> **Status (2026-12-22):** evaluation sets, evaluation harness, baselines, judge loop, consensus and the end-to-end pipeline work. SFT, RAG/KG retrieval and the router are still stubs. See [Docs/implementation_plan.md](Docs/implementation_plan.md).
+> **Status (2026-12-22):** evaluation sets, evaluation harness, baselines, judge loop, consensus and the end-to-end pipeline work. RAG and KG experts work on both test sets (B3 and KG-only run in full on the 4-bit model). SFT and the router are still stubs. See [Docs/implementation_plan.md](Docs/implementation_plan.md).
 > **Deadline:** report due 2026-12-31 (no seminar).
 
 ## Problem
