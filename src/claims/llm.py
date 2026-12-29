@@ -15,8 +15,6 @@ from functools import cached_property, lru_cache
 
 import numpy as np
 
-QUERY_PREFIX = "Represent this sentence for searching relevant passages: "   # bge-*-en-v1.5, queries only
-
 
 def render(prompt: str) -> str:
     """Qwen3 chat template with an empty think block."""
@@ -118,6 +116,7 @@ def _by_length(items: list, batch_size: int, run) -> list:
 
 def _encode(tok, model, a: list[str], b: list[str] | None, max_length: int):
     args = (a,) if b is None else (a, b)
+    max_length = min(max_length, tok.model_max_length)      # small BERT rerankers stop at 512
     return tok(*args, padding=True, truncation=True, max_length=max_length, return_tensors="pt").to(model.device)
 
 
