@@ -1,4 +1,4 @@
-"""Prompts of the summarisation and answering steps. Numbers refer to the reference paper, Appendix A."""
+"""Prompts of the retrieval, summarisation and answering steps. Numbers refer to the reference paper, Appendix A."""
 
 from __future__ import annotations
 
@@ -7,6 +7,25 @@ from typing import Sequence
 
 def bullets(texts: Sequence[str]) -> str:
     return "\n".join(f"- {t}" for t in texts)
+
+
+def option_lines(options: dict[str, str]) -> str:
+    return "\n".join(f"{k}. {v}" for k, v in options.items())
+
+
+def rewrite(question: str, options: dict[str, str]) -> str:
+    """Question rewriting (Section 3). The paper prints no prompt for it, so this one is ours: a keyword
+    query suits both BM25 and the PubMed search engine better than a full sentence."""
+    return ("Rewrite the following medical question as a short search query for finding relevant passages in "
+            "medical textbooks and PubMed. Keep the key medical terms, drop filler words, and do not answer the "
+            "question. Reply with the query only, on one line.\n"
+            f"Question: {question}\nAnswer Options: {option_lines(options)}\nSearch query:")
+
+
+def hyde(question: str, options: dict[str, str]) -> str:
+    """Prompt 3: the candidate answer with its explanation, added to the retrieval query."""
+    return ("Consider the following question and answer options. Choose the correct response and explain your "
+            f"decision.\nQuestion: {question}\nAnswer Options: {option_lines(options)}\nAnswer:")
 
 
 def test_summary(question: str, claim: str, neighbours: Sequence[str]) -> str:
