@@ -455,10 +455,11 @@ def main() -> None:
     b.add_argument("--limit", type=int, help="first N passages only (smoke test)")
     b.add_argument("--root", type=Path, default=INDEX_DIR)
     g = sub.add_parser("queries", help="rewrite the questions and draft HyDE answers with the LLM")
-    g.add_argument("--set", required=True, help="reads data/processed/questions_<set>.jsonl")
+    g.add_argument("--set", required=True, help="one or more sets, comma-separated")
     g.add_argument("--config", default="configs/claims.yaml")
     g.add_argument("--backend", choices=["vllm", "ollama"])
     g.add_argument("--limit", type=int)
+    g.add_argument("--shard", default="0/1", help="i/n: every n-th question from i, one process per GPU")
     r = sub.add_parser("retrieve", help="retrieve passages for an evaluation set")
     r.add_argument("--set", required=True, help="reads data/processed/questions_<set>.jsonl")
     r.add_argument("--questions", type=Path, help="override the questions file")
@@ -483,17 +484,23 @@ def main() -> None:
     if a.cmd == "queries":
         from .llm import build_llm, load_config
 
-        questions = read_jsonl(PROCESSED / f"questions_{a.set}.jsonl")[: a.limit]
+        i, n = map(int, a.shard.split("/"))
+        part = f"_s{i}" if n > 1 else ""
         llm = build_llm(load_config(a.config), backend_override=a.backend,
-                        cache_path=f"results/cache/queries_{a.set}.jsonl")
-        out = PROCESSED / f"queries_{a.set}.jsonl"
-        write_jsonl(out, make_queries(questions, llm_generate(llm)))
-        print(f"{out}: {len(questions)} questions")
+                        cache_path=f"results/cache/queries{part}.jsonl")
+        for name in a.set.split(","):                    # several sets, so the model is loaded once
+            questions = read_jsonl(PROCESSED / f"questions_{name}.jsonl")[: a.limit][i::n]
+            out = PROCESSED / f"queries_{name}{part}.jsonl"
+            write_jsonl(out, make_queries(questions, llm_generate(llm)))
+            print(f"{out}: {len(questions)} questions", flush=True)
         return
 
     qpath = a.questions or PROCESSED / f"questions_{a.set}.jsonl"
     questions = read_jsonl(qpath)[: a.limit]
     queries = {d["id"]: d for d in read_jsonl(a.queries)} if a.queries else {}
+    missing = [q["id"] for q in questions if q["id"] not in queries]
+    if a.queries and missing:
+        raise SystemExit(f"{a.queries}: no query for {len(missing)} questions, e.g. {missing[:3]}")
     names = [n for n in a.corpora.split(",") if n]
     corpora = [Corpus(n, a.root) for n in names]
     need_dense = any(c.dense is not None for c in corpora) or not a.no_pubmed
