@@ -7,7 +7,8 @@ name = "claims"
 version = "0.1.0"
 description = "CLAIMS re-implementation for biomedical QA (LM03, NLP final project)"
 requires-python = ">=3.10"
-dependencies = ["numpy", "scipy", "scikit-learn", "pyyaml", "requests", "torch", "transformers"]
+dependencies = ["numpy", "scipy", "scikit-learn", "pyyaml", "requests", "torch", "transformers",
+                "bm25s", "PyStemmer", "pyarrow"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

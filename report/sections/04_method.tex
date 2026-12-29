@@ -1,5 +1,19 @@
 \section{Method}
-\todo{Huy}{pipeline figure; retrieval (Phát); extraction of claims and triples in one call, second pass, retries.}
+\todo{Huy}{pipeline figure}
+
+\paragraph{Retrieval.} The query joins the rewritten question, its options and a drafted answer with an explanation
+(HyDE). We keep three passages from each of four English sources: 18 medical textbooks as split by MedRAG (125{,}847
+passages), StatPearls (379{,}207), Simple English Wikipedia (263{,}031) and PubMed abstracts. Textbooks and StatPearls are
+searched with BM25 \citep{robertson2009bm25} and bge-large vectors \citep{xiao2023cpack}, fused by reciprocal rank
+\citep{cormack2009rrf}, and Wikipedia with BM25. The paper reaches PubMed through a dense search service. We send the
+rewritten question to PubMed's own search instead and rank up to 20 abstracts by their similarity to the full query.
+
+\paragraph{Leakage.} The paper names overlap between corpus and test questions as a limitation but does not filter it. We
+drop every passage that holds at least half of a question's word 8-grams. PubMedQA questions come from PubMed articles
+whose abstract gives the answer, so we also remove the source article of each question.
+\todo{Phát}{number of passages removed, from results/retrieval\_stats.json}
+
+\todo{Huy}{extraction of claims and triples in one call, second pass, retries.}
 
 \paragraph{Graph.} Entity names are embedded and merged by average-linkage clustering \citep{sokal1958upgma} at a
 cosine similarity of 0.8. Names that are mostly digits are never merged. Nodes are the merged entities and edges

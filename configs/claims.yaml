@@ -4,12 +4,27 @@ seed: 42
 models:
   vllm: Qwen/Qwen3-4B                          # paper: Mistral-7B-Instruct-v0.1
   ollama: hf.co/Qwen/Qwen3-4B-GGUF:Q4_K_M      # laptop smoke tests only, never reported
+  judge: Qwen/Qwen3-14B-AWQ                    # summary judge, a larger model than the one it judges
   tokenizer: Qwen/Qwen3-4B
   embedding: BAAI/bge-large-en-v1.5            # paper
   reranker: BAAI/bge-reranker-v2-m3            # paper: bge-reranker-v2-gemma
 
 vllm: {dtype: half, gpu_memory_utilization: 0.75, max_model_len: 8192}
 ollama: {host: "http://127.0.0.1:11500", parallel: 4, num_ctx: 4096}
+
+retrieval:
+  per_source: 3              # paper: passages kept from each corpus
+  candidates: 20             # ours: taken from each retriever before fusion and the leakage filter
+  rrf_k: 60                  # Cormack et al. (2009)
+  leak_ngram: 8              # ours: a passage holding this share of the question's word 8-grams is dropped
+  leak_ratio: 0.5
+  rewrite_tokens: 64         # ours
+  hyde_tokens: 384           # ours
+
+extraction:
+  two_pass: true             # paper: Prompt 1, then Prompt 2 for the claims it missed
+  max_new_tokens: 1024
+  triple_tokens: 128         # Prompt 6, only for claims whose triple could not be read
 
 graph:
   merge_threshold: 0.8       # paper: UPGMA on entity embeddings, cosine 0.8
@@ -24,3 +39,10 @@ summary:
 
 context: {max_tokens: 3000}  # same budget for S1-S4
 answer: {runs: 5, max_new_tokens: 8}   # paper: original option order + 4 shuffles
+
+judge:                       # Prompts 12-14
+  questions: 100
+  human_check: 50            # judgements copied to a sheet and labelled by hand
+  max_new_tokens: 64
+  passage_tokens: 1100       # longer passages are cut, so that 12 of them fit the context window
+  vllm: {dtype: half, gpu_memory_utilization: 0.9, max_model_len: 16384}

@@ -174,13 +174,15 @@ src/claims/
   io.py                    định dạng dữ liệu, đọc ghi file, chạy tiếp khi bị ngắt
   prompts.py               mọi prompt, ghi số prompt tương ứng trong bài báo
   retrieval.py             viết lại câu hỏi, HyDE, BM25, vector, RRF, PubMed
-  extraction.py            mệnh đề + bộ ba, gọi lại khi hỏng
+  corpora.py               đọc và cắt đoạn sách giáo khoa, StatPearls, Simple Wikipedia
+  extraction.py            mệnh đề + bộ ba, gọi lại khi hỏng; mô hình chấm; đo tốc độ
   graph.py                 gộp thực thể, dựng đồ thị, thống kê
   summary.py               chọn trọng tâm, chia lớp, tóm tắt (S4) và cụm ngữ nghĩa (S3)
   answer.py                ghép ngữ cảnh S0–S4, đảo phương án, đọc đáp án
   evaluate.py              accuracy, khoảng tin cậy, so cặp, bảng LaTeX, bảng câu sai
   run.py                   dòng lệnh: contexts, answer, evaluate, errors
-notebooks/kaggle_run.ipynb một notebook, chọn bước và phần dữ liệu bằng tham số
+notebooks/kaggle_build_indexes.py, kaggle_retrieve.py   dựng chỉ mục, truy xuất
+notebooks/kaggle_run.ipynb đo tốc độ, tách mệnh đề, ngữ cảnh, trả lời, chấm; chọn bước bằng tham số
 tests/                     test cho từng module
 ```
 
@@ -245,6 +247,6 @@ Các bước chỉ trao đổi qua file trong `data/processed/`, nên bốn ngư
 - [ ] Cả nhóm: đọc §3 và Figure 2, 3 của bài báo; tạo nhánh mới từ `main`.
 - [ ] Cả nhóm: xem hạn mức GPU Kaggle còn lại và báo cho Kiên.
 - [ ] Đăng: xuất 5 tập đánh giá và khóa ID.
-- [ ] Huy: chạy thử vLLM với Qwen3-4B trên T4 và đo token/giây.
-- [ ] Phát: tải textbook, dựng BM25 và chỉ mục vector.
+- [ ] Huy: chạy thử vLLM với Qwen3-4B trên T4 và đo token/giây (`kaggle_run.ipynb`, `STEP = "speed"`).
+- [ ] Phát: dựng chỉ mục trên Kaggle và chia sẻ cho cả nhóm. *(Code đã có trên `main`)*
 - [x] Kiên: viết đồ thị, tóm tắt theo lớp, trả lời, đánh giá và dòng lệnh. *(29/12. Còn phải chạy trên dữ liệu thật của Phát và Huy)*
