@@ -15,9 +15,9 @@ the graph is summarised layer by layer into the context of a small language mode
 | S3 | summaries of semantically similar claims |
 | S4 | layerwise graph summaries (CLAIMS) |
 
-**Status, 29 Dec 2026:** graph, summaries, answering and evaluation are written and tested,
-including a laptop trial on six real questions. The vLLM backend has not been run on Kaggle yet. Data loading,
-retrieval and claim extraction are in progress. There are no results yet.
+**Status, 29 Dec 2026:** retrieval, claim extraction, graph, summaries, answering, evaluation and the summary judge
+are written and tested, with small laptop trials on real questions. The full pipeline has not been run on Kaggle yet,
+and the evaluation sets are still missing. There are no results yet.
 
 ## Run
 
@@ -25,13 +25,18 @@ retrieval and claim extraction are in progress. There are no results yet.
 pip install -e . pytest          # on Kaggle also: pip install vllm
 python -m pytest
 
-# one process per GPU; k/n selects every n-th question
+# one process per GPU; k/n selects every n-th question or passage
+CUDA_VISIBLE_DEVICES=0 python -m claims.retrieval queries --split mmlu_test --shard 0/8
+CUDA_VISIBLE_DEVICES=0 python -m claims.retrieval retrieve --split mmlu_test
+CUDA_VISIBLE_DEVICES=0 python -m claims.extraction extract --split mmlu_test --shard 0/8
 CUDA_VISIBLE_DEVICES=0 python -m claims.run contexts --split mmlu_test --shard 0/8
 CUDA_VISIBLE_DEVICES=0 python -m claims.run answer   --split mmlu_test --shard 0/8
 python -m claims.run evaluate --split mmlu_test pubmedqa medqa vm14k
 python -m claims.run errors   --split mmlu_test
+CUDA_VISIBLE_DEVICES=0 python -m claims.extraction judge --split mmlu_val --system S3 S4
 ```
 
+On Kaggle: `notebooks/kaggle_build_indexes.py`, then `kaggle_retrieve.py`, then `kaggle_run.ipynb` for the other steps.
 An interrupted step continues with the same command. All parameters are in `configs/claims.yaml`.
 
 Laptop test with a local [Ollama](https://ollama.com) server on port 11500 (6 GB GPU). Its numbers must not be reported:

@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO, BRANCH = "https://github.com/24122039Kien/NLP-CK-24TNT.git", "feat/phat/retrieval"     # "main" once merged
+REPO, BRANCH = "https://github.com/24122039Kien/NLP-CK-24TNT.git", "main"
 SPLITS: list[str] = []                 # empty: every questions file that is attached
 LIMIT: int | None = None               # first N questions of each split, for a trial run
 INPUT, WORK, CODE = Path("/kaggle/input"), Path("/kaggle/working"), Path("/tmp/repo")

@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-REPO, BRANCH = "https://github.com/24122039Kien/NLP-CK-24TNT.git", "feat/phat/retrieval"     # "main" once merged
+REPO, BRANCH = "https://github.com/24122039Kien/NLP-CK-24TNT.git", "main"
 STATPEARLS = "https://ftp.ncbi.nlm.nih.gov/pub/litarch/3d/12/statpearls_NBK430685.tar.gz"
 TMP, OUT = Path("/tmp/claims"), Path("/kaggle/working/indexes")
 
