@@ -140,14 +140,17 @@ Ngoài ra lấy 20 câu S4 đúng mà S1 sai và 20 câu ngược lại. Chọn 
 Bốn tài khoản Kaggle, mỗi tài khoản một phiên 2×T4, tổng 8 GPU. vLLM chạy hai tiến trình độc lập, mỗi tiến trình một GPU và một phần dữ liệu.
 
 - **Đã đo (laptop RTX 3050, bản 4-bit, 8 đoạn textbook):** một lượt tách mệnh đề kèm bộ ba sinh khoảng 450 token mỗi đoạn, tốc độ 101 token/giây.
-- **Ước lượng mỗi câu:** 12 đoạn × 450 ≈ 5.400 token, lượt tìm phần sót khoảng 1.500, tóm tắt khoảng 4.000. Tổng khoảng 11.000 token. Hai số sau là phỏng đoán.
-- **Cả đồ án:** 2.712 câu × 11.000 ≈ 30 triệu token.
+- **Đã đo (chạy thử trọn pipeline trên 6 câu MMLU, 6 đoạn mỗi câu):** phần tóm tắt gọi mô hình khoảng 39 lần mỗi câu, mỗi bản tóm tắt trung bình khoảng 110 token, tức khoảng 4.300 token.
+- **Ước lượng mỗi câu với 12 đoạn:** tách mệnh đề 12 × 450 ≈ 5.400 token, lượt tìm phần sót khoảng 1.500, tóm tắt khoảng 7.000. Tổng khoảng 14.000 token. Hai số sau là phỏng đoán.
+- **Cả đồ án:** 2.712 câu × 14.000 ≈ 38 triệu token.
 
 | Tốc độ mỗi T4 | Thời gian với 8 T4 |
 |---|---|
-| 500 token/giây | khoảng 2 giờ |
-| 250 token/giây | khoảng 4 giờ |
-| 100 token/giây | khoảng 10 giờ |
+| 500 token/giây | khoảng 2,6 giờ |
+| 250 token/giây | khoảng 5,3 giờ |
+| 100 token/giây | khoảng 13 giờ |
+
+Nếu cần giảm chi phí tóm tắt: đặt `max_layers: 2` hoặc `max_claims: 15` giảm số lần gọi từ 39 xuống khoảng 28. Chỉ đổi trước khi đóng băng tham số (M3).
 
 Tốc độ thật của T4 **chưa đo**. Đo ngay ở mốc M1 rồi mới quyết định cỡ tập. Thời gian trên chưa tính dựng chỉ mục, reranker và mô hình chấm.
 
