@@ -1,4 +1,19 @@
 \section{Problem Description}
-\todo{Đăng}{problem statement: input = question, options, document collection; output = one option. Scope and
-what is out of scope (free-form answers, clinical use). One worked example with input and output, and Figure 1.
-The section must be readable without the method.}
+Given a biomedical question $q$, a finite set of labelled options $A$ and an English document collection $D$,
+the system returns a single label $\hat a \in A$. A closed-book baseline sees only $q$ and $A$.
+Evidence for one answer can span several passages, as in Figure~\ref{fig:task}.
+We study exam and research questions. Free-form advice and clinical decisions are outside the scope of this task.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[box/.style={draw,rounded corners,align=left,inner sep=4pt}]
+\node[box,text width=.91\linewidth] (q)
+{Which cells contain the protein that carries oxygen in blood?\\ A. Platelets \quad B. Red cells \quad C. Neurons};
+\node[box,below=5pt of q,text width=.91\linewidth] (e)
+{1. Haemoglobin carries oxygen in blood.\\2. Red blood cells contain haemoglobin.};
+\node[box,below=9pt of e] (a) {\textbf{Answer: B}};
+\draw[-{Stealth}] (e) -- (a);
+\end{tikzpicture}
+\caption{Constructed example. Haemoglobin links the two passages even though the question does not name it.}
+\label{fig:task}
+\end{figure}

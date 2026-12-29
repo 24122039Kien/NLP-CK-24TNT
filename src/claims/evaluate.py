@@ -18,7 +18,8 @@ import numpy as np
 
 from .io import PROCESSED, RESULTS, load_questions, read_shards
 
-PAIRS = [("S1", "S0"), ("S4", "S0"), ("S4", "S1"), ("S4", "S2"), ("S4", "S3")]
+PAIRS = [("S1", "S0"), ("S4", "S0"), ("S4", "S1"), ("S4", "S2"), ("S4", "S3"),
+         ("S0_en", "S0")]             # VM14K only: the effect of translating the question
 NEGATED = re.compile(r"\b(NOT|EXCEPT|LEAST|FALSE|INCORRECT)\b|\b(except|incorrect|least likely|not (?:true|correct|expect|"
                      r"important|associated|a |an ))|\bngoại trừ\b|\bNGOẠI TRỪ\b|\bSAI\b|\bKHÔNG\b|không đúng|câu sai")
 

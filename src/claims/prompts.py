@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Sequence
 
 
@@ -11,6 +12,19 @@ def bullets(texts: Sequence[str]) -> str:
 
 def option_lines(options: dict[str, str]) -> str:
     return "\n".join(f"{k}. {v}" for k, v in options.items())
+
+
+def translate(question: str, options: dict[str, str]) -> str:
+    """VM14K extension. Only the stem and choices may go to the translator."""
+    return ("Translate this Vietnamese medical exam item into English. Preserve each negation, number, "
+            "unit, abbreviation and option label. Do not answer or explain. Return only a JSON object "
+            "with the same keys and structure, translating the string values.\n"
+            + json.dumps({"question": question, "options": options}, ensure_ascii=False))
+
+
+def translate_field(text: str) -> str:
+    return ("Translate this exam fragment from Vietnamese into English. Keep negations, numbers and units. "
+            "Output only the translation without answering or explaining.\n" + text)
 
 
 def rewrite(question: str, options: dict[str, str]) -> str:

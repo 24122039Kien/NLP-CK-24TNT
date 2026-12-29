@@ -1,0 +1,14 @@
+mmlu_val:clinical_knowledge:0
+mmlu_val:clinical_knowledge:8
+mmlu_val:clinical_knowledge:17
+mmlu_val:clinical_knowledge:25
+mmlu_val:clinical_knowledge:27
+mmlu_val:college_medicine:2
+mmlu_val:college_medicine:3
+mmlu_val:college_medicine:4
+mmlu_val:college_medicine:6
+mmlu_val:college_medicine:10
+mmlu_val:college_medicine:16
+mmlu_val:college_medicine:18
+mmlu_val:college_medicine:19
+mmlu_val:college_medicine:20

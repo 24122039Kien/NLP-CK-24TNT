@@ -28,7 +28,8 @@ def main() -> None:
         shutil.rmtree(CODE / inside, ignore_errors=True)
         (CODE / inside).symlink_to(WORK / outside)
     for pattern, outside in (("questions_*.jsonl", "processed"), ("queries_*.jsonl", "processed"),
-                             ("search.jsonl", "pubmed"), ("abstracts.jsonl", "pubmed")):
+                             ("translations_vm14k*.jsonl", "processed"), ("search.jsonl", "pubmed"),
+                             ("abstracts.jsonl", "pubmed")):
         for path in INPUT.rglob(pattern):
             shutil.copy(path, WORK / outside)
 

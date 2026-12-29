@@ -1,0 +1,16 @@
+{
+  "total_unique_passages": 120,
+  "resumed_passages": 0,
+  "processed_passages": 120,
+  "pass1_claims": 1449,
+  "pass2_claims": 208,
+  "fallback_attempted": 41,
+  "fallback_recovered": 37,
+  "fallback_dropped": 4,
+  "total_claims_written": 1635,
+  "prompt_tokens": 146826,
+  "output_tokens": 79516,
+  "seconds": 813.99,
+  "malformed_rate": 0.0247,
+  "claims_per_passage": 13.62
+}

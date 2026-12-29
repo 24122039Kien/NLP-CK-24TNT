@@ -17,6 +17,7 @@ import time
 from collections import Counter
 
 from .answer import answer_all
+from .translation import english
 from .evaluate import error_sheet, evaluate, latex_table, load_contexts, load_split, question_scores, write_csv
 from .io import (PROCESSED, RESULTS, ROOT, append_jsonl, load_claims, load_config, load_passages, load_questions,
                  parse_shard, read_shards, shard_name)
@@ -25,6 +26,8 @@ from .summary import SYSTEMS, build_contexts
 
 NAMES = {"S0": "S0 No context", "S1": "S1 Passages", "S2": "S2 Claims", "S3": "S3 Semantic summaries",
          "S4": "S4 CLAIMS"}
+DEFAULT_SYSTEMS = list(NAMES)
+NAMES["S0_en"] = "S0 Translated"
 PEOPLE = ["Kiên", "Huy", "Phát", "Đăng"]
 
 
@@ -40,6 +43,8 @@ def blocks(items: list, size: int):
 def run_contexts(args, cfg, engine) -> None:
     passages, claims = load_passages(args.split), load_claims("claims.smoke" if args.split == "smoke" else "claims")
     questions = my_questions(args.split, args.shard, args.limit)
+    if args.split == "vm14k":
+        questions = english(questions)
     lost = [q["id"] for q in questions if q["id"] not in passages]
     unread = {p["pid"] for q in questions for p in passages.get(q["id"], [])} - set(claims)
     if lost or unread:
@@ -64,11 +69,15 @@ def run_contexts(args, cfg, engine) -> None:
 
 
 def run_answer(args, cfg, engine) -> None:
-    questions = my_questions(args.split, args.shard, args.limit)
+    originals = my_questions(args.split, args.shard, args.limit)
     opt = cfg["answer"]
-    for system in args.systems:
+    systems = args.systems or (["S0", "S0_en", "S1", "S4"] if args.split == "vm14k" else DEFAULT_SYSTEMS)
+    if "S0_en" in systems and args.split != "vm14k":
+        raise SystemExit("S0_en is the translated VM14K control only")
+    for system in systems:
+        questions = english(originals) if system == "S0_en" else originals
         contexts = {q["id"]: "" for q in questions}
-        if system != "S0":
+        if system not in ("S0", "S0_en"):
             made = load_contexts(args.split, system)
             lost = [i for i in contexts if i not in made]
             if lost:
@@ -128,7 +137,7 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--backend", default="vllm", choices=("vllm", "ollama"))
         p.add_argument("--config", default=str(ROOT / "configs" / "claims.yaml"))
         if step == "answer":
-            p.add_argument("--systems", nargs="+", default=list(NAMES), choices=list(NAMES))
+            p.add_argument("--systems", nargs="+", choices=list(NAMES))
     p = sub.add_parser("evaluate")
     p.add_argument("--split", nargs="+", required=True)
     p.add_argument("--partial", action="store_true", help="score only the answered questions (smoke tests)")

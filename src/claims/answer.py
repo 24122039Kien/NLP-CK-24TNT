@@ -23,8 +23,9 @@ def option_order(qid: str, letters: list[str], run: int, seed: int) -> list[str]
 
 
 def build_prompt(question: dict, context: str, run: int, seed: int) -> tuple[str, dict[str, str]]:
-    """Prompt and the map {shown letter: original letter}."""
-    order = option_order(question["id"], list(question["options"]), run, seed)
+    """Prompt and the map {shown letter: original letter}. Options that cite each other by letter
+    ("A and B are correct") keep their order in every run, because a shuffle would change their meaning."""
+    order = option_order(question["id"], list(question["options"]), 0 if question.get("fixed_order") else run, seed)
     shown = dict(zip(LETTERS, order))
     options = {letter: question["options"][original] for letter, original in shown.items()}
     return prompts.answer(question["question"], options, context), shown

@@ -1,5 +1,33 @@
 \section{Prompts}
 \todo{Huy}{claim extraction, layerwise summary and answer prompts, copied from the code}
 
+\section{Evaluation data and checks}
+\label{app:splits}
+MMLU test covers anatomy (135), clinical knowledge (265), college biology (144), college medicine (173),
+medical genetics (100) and professional medicine (272). We compare case-folded questions and unordered
+choices after normalising whitespace. Clinical knowledge and college medicine share 78 items within test,
+two within validation and 14 across the two splits. We preserve all official rows and list the 14 validation
+IDs separately, leaving 109 rows for tuning. Repeated test items receive extra weight and can narrow
+question-level bootstrap intervals.
+
+We take the first shuffled release of VM14K. Of 12,488 rows we exclude 17 incomplete items, 34 with
+placeholder choices, 207 with repeated choices and 1,043 further duplicates, retaining the first occurrence
+of each item. From the remaining 11,187 we sample 165 easy, 284 medium, 48 challenging and three hard
+items. Quotas use the largest remainders of the original proportions. The hard subset is too small
+to support a reliable comparison on its own. One sampled stem contained its own answer key, which we removed, and
+two items had stray option labels. In ten sampled items an option cites others by letter (``A and B are correct'').
+Shuffling would change their meaning, so they keep the original option order in all five runs.
+
+The Hugging Face records for MMLU and PubMedQA list MIT, and the four-option MedQA record lists
+CC BY 4.0. The VM14K record gives no explicit licence. We distribute identifiers, checksums and
+download code. The repository pins each source revision.
+
+\paragraph{Manual checks.} The translation sheet pairs 50 randomly sampled originals with translations.
+Readers flag any change in meaning, including lost negation, changed quantities or a mismatched choice.
+For error review a system is correct on an item if it answers correctly on a majority of runs.
+Four readers each receive 20 random S4 misses. Each selects one primary cause among retrieval, extraction,
+graph connectivity, summarisation, reasoning and an ambiguous or faulty item. The two sets of 20
+disagreements, one in each direction, are analysed separately.
+
 \section{Examples}
-\todo{Đăng}{two questions with their graph, S4 context and answers}
+\todo{Đăng}{Add a graph, S4 context and answers for one S4-only and one S1-only win from the pooled review.}

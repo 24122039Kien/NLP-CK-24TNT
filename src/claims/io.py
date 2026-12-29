@@ -31,7 +31,8 @@ def load_config(path: str | Path = ROOT / "configs" / "claims.yaml") -> dict:
 
 def read_jsonl(path: Path) -> list[dict]:
     """Read a jsonl file. A last line cut off by an interrupted run is ignored."""
-    lines = path.read_text(encoding="utf-8").splitlines()
+    # A Unicode line separator inside a question is valid JSON, only newlines delimit records.
+    lines = path.read_text(encoding="utf-8").rstrip("\n").split("\n")
     rows = []
     for i, line in enumerate(lines):
         if not line.strip():

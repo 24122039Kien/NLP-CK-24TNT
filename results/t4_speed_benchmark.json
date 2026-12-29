@@ -1,0 +1,11 @@
+{
+  "model": "Qwen/Qwen3-4B",
+  "enable_thinking": false,
+  "n_passages": 8,
+  "wall_seconds": 16.37,
+  "prompt_tokens": 2400,
+  "output_tokens": 1314,
+  "mean_output_tokens_per_passage": 164.2,
+  "output_tokens_per_sec": 80.25,
+  "est_hours_for_30M_tokens_on_8_gpus": 12.98
+}
