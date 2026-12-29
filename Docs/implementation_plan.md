@@ -152,7 +152,26 @@ Bốn tài khoản Kaggle, mỗi tài khoản một phiên 2×T4, tổng 8 GPU. 
 
 Nếu cần giảm chi phí tóm tắt: đặt `max_layers: 2` hoặc `max_claims: 15` giảm số lần gọi từ 39 xuống khoảng 28. Chỉ đổi trước khi đóng băng tham số (M3).
 
-Tốc độ thật của T4 **chưa đo**. Đo ngay ở mốc M1 rồi mới quyết định cỡ tập. Thời gian trên chưa tính dựng chỉ mục, reranker và mô hình chấm.
+**Đã đo trên T4 (Huy, 29/12, bản code cũ, mỗi lượt 32 đoạn):** 239 đoạn của 20 câu hết 13,5 phút trên 2 GPU, tức khoảng 100 token/giây mỗi GPU và khoảng 700 token mỗi đoạn (cả hai lượt). Với tốc độ này, 2.712 câu trên 8 GPU cần khoảng 7,7 giờ để tách mệnh đề và khoảng 4 giờ để tóm tắt (ước tính). Bản trên `main` gom 256 đoạn mỗi lượt nên có thể nhanh hơn: **đo lại bằng `STEP = "speed"` rồi mới quyết định cỡ tập**. Thời gian trên chưa tính truy xuất, reranker, trả lời và mô hình chấm.
+
+### Chia việc trên Kaggle
+
+Mọi phiên chọn GPU T4 x2, bật Internet, dùng `BRANCH = "main"` và cùng một commit. Xong mỗi bước, đưa kết quả lên Kaggle Dataset **riêng tư** dùng chung.
+
+| Bước | File | Ai chạy | Gắn vào | Kết quả |
+|---|---|---|---|---|
+| 1. Bộ câu hỏi | `kaggle_data.ipynb` (không cần GPU) | Đăng | | 5 file `questions_*.jsonl` |
+| 2. Truy xuất | `kaggle_retrieve.py` | Phát `["mmlu_val", "mmlu_test"]`, Huy `["pubmedqa"]`, Kiên `["medqa"]`, Đăng `["vm14k"]` | Bộ câu hỏi, chỉ mục của Phát | `passages_*.jsonl`; VM14K có thêm `translations_vm14k*.jsonl` |
+| 3. Tách mệnh đề | `kaggle_run.ipynb`, `"extract"` | Cả 4 người | Đủ 5 file `passages_*.jsonl` | 8 file `claims.<k>-of-8.jsonl` |
+| 4. Ngữ cảnh | `"contexts"` | Cả 4 người | Câu hỏi, đoạn văn, bản dịch, **đủ 8** file mệnh đề | `contexts/` |
+| 5. Trả lời | `"answer"`, chạy tiếp trong phiên của bước 4 | Cả 4 người | | `results/` |
+| 6. Chấm tóm tắt | `"judge"` trên `mmlu_val` | Huy | Câu hỏi, đoạn văn, ngữ cảnh | `judge_S3.json`, `judge_S4.json` |
+
+Ở bước 3 đến 5: `ACCOUNTS = 4`; `ACCOUNT` của Kiên là 0, Huy 1, Phát 2, Đăng 3.
+
+- **Bước 2:** phải điền `SPLITS`. Để trống thì mỗi máy đều làm mọi tập đang gắn.
+- **Bước 3:** cả 4 người gắn cùng các file đoạn văn và ghi `SPLITS` giống hệt nhau, đúng thứ tự. Lệch thì sót hoặc trùng đoạn.
+- **Trước khi chạy thật:** một người chạy 20 câu `mmlu_val` đến hết bước 5 với `ACCOUNTS = 1`. Ở bước 3 đặt `LIMIT = 120` vì tham số này đếm số đoạn trên mỗi GPU; bước 4 và 5 đặt `LIMIT = 20`.
 
 **Để không mất kết quả:**
 - Mỗi bước ghi ra file sau từng lô nhỏ và bỏ qua phần đã có khi chạy lại.
@@ -247,6 +266,7 @@ Các bước chỉ trao đổi qua file trong `data/processed/`, nên bốn ngư
 - [ ] Cả nhóm: đọc §3 và Figure 2, 3 của bài báo; tạo nhánh mới từ `main`.
 - [ ] Cả nhóm: xem hạn mức GPU Kaggle còn lại và báo cho Kiên.
 - [x] Đăng: xuất 5 tập đánh giá và khóa ID. Chạy `python -m claims.data` để tái tạo. Giữ đủ 123 câu validation, đánh dấu [14 ID trùng test](../data/splits/mmlu_val_overlap.txt) để loại khi chỉnh prompt và tham số. Xem [hướng dẫn](../data/README.md).
-- [ ] Huy: chạy thử vLLM với Qwen3-4B trên T4 và đo token/giây (`kaggle_run.ipynb`, `STEP = "speed"`).
+- [x] Huy: chạy thử vLLM với Qwen3-4B trên T4 và đo token/giây. *(29/12, 80–100 token/giây mỗi GPU với bản cũ)*
+- [ ] Huy: đo lại với bản trên `main` (`kaggle_run.ipynb`, `STEP = "speed"`).
 - [ ] Phát: dựng chỉ mục trên Kaggle và chia sẻ cho cả nhóm. *(Code đã có trên `main`)*
 - [x] Kiên: viết đồ thị, tóm tắt theo lớp, trả lời, đánh giá và dòng lệnh. *(29/12. Còn phải chạy trên dữ liệu thật của Phát và Huy)*
