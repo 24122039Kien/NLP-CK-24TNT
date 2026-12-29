@@ -1,6 +1,6 @@
 import json
 
-from claims.corpora import chunk_words, clean, load_textbooks, statpearls_snippets
+from claims.corpora import chunk_words, clean, load_statpearls, load_textbooks, statpearls_snippets
 
 
 def test_clean_drops_control_characters_and_extra_spaces():
@@ -60,3 +60,13 @@ def test_statpearls_follows_medrag_chunking(tmp_path):
     assert intro["content"].endswith("It is common.")              # short paragraph merged
     assert treat["title"] == "Asthma -- Treatment -- Acute"          # bold paragraph is a subtitle
     assert treat["content"].endswith("Albuterol Ipratropium")        # short list merged
+
+
+def test_statpearls_drops_links_and_fragments_and_splits_long_text(tmp_path):
+    long = " ".join(["Statutes are long and dry."] * 200)                # 1,000 words
+    body = (f"<sec><title>Law</title><p>{long}</p></sec><sec><title>Anatomy</title><p>Sacrum</p></sec>"
+            "<sec><title>Review Questions</title><p>Access free multiple choice questions on this topic.</p></sec>")
+    (tmp_path / "NBK2.nxml").write_text(f"<book><title>Opioids</title><body>{body}</body></book>", encoding="utf-8")
+    docs = list(load_statpearls(tmp_path))
+    assert [d["pid"] for d in docs] == ["statpearls:NBK2_0.0", "statpearls:NBK2_0.1"]
+    assert sum(len(d["text"].split()) for d in docs) == 1000 and max(len(d["text"].split()) for d in docs) <= 750

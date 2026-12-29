@@ -24,6 +24,7 @@ from pathlib import Path
 # One token of the paper's splitter is about 0.75 English words.
 WIKI_CHUNK_WORDS = 750
 WIKI_OVERLAP_WORDS = 150
+MIN_WORDS, MAX_WORDS = 5, 750      # StatPearls snippets outside this range are dropped or split
 
 _SPACE = re.compile(r"\s+")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -133,9 +134,18 @@ def statpearls_snippets(nxml: Path) -> list[dict]:
 
 
 def load_statpearls(nxml_dir: Path) -> Iterator[dict]:
+    """MedRAG's snippets, minus the "Review Questions" link of every article and snippets too short to
+    hold a claim ("Sacrum"). The few longer than a passage may be (App. A.1: 1,024 tokens) are split."""
     for path in sorted(Path(nxml_dir).rglob("*.nxml")):
         for s in statpearls_snippets(path):
-            yield passage("statpearls", s["id"], s["title"], s["content"])
+            n = len(s["content"].split())
+            if n < MIN_WORDS or " -- Review Questions" in s["title"]:
+                continue
+            if n <= MAX_WORDS:
+                yield passage("statpearls", s["id"], s["title"], s["content"])
+            else:
+                for k, part in enumerate(chunk_words(s["content"], MAX_WORDS, 0)):
+                    yield passage("statpearls", f"{s['id']}.{k}", s["title"], part)
 
 
 # --- Simple Wikipedia ------------------------------------------------------------------------
