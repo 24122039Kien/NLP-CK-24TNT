@@ -15,7 +15,8 @@ the graph is summarised layer by layer into the context of a small language mode
 | S3 | summaries of semantically similar claims |
 | S4 | layerwise graph summaries (CLAIMS) |
 
-**Status, 29 Dec 2026:** graph, summaries, answering and evaluation are written and tested. Data loading,
+**Status, 29 Dec 2026:** graph, summaries, answering and evaluation are written and tested,
+including a laptop trial on six real questions. The vLLM backend has not been run on Kaggle yet. Data loading,
 retrieval and claim extraction are in progress. There are no results yet.
 
 ## Run
