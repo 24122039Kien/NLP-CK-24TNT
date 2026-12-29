@@ -246,7 +246,7 @@ Các bước chỉ trao đổi qua file trong `data/processed/`, nên bốn ngư
 ## 12. Việc làm ngay
 - [ ] Cả nhóm: đọc §3 và Figure 2, 3 của bài báo; tạo nhánh mới từ `main`.
 - [ ] Cả nhóm: xem hạn mức GPU Kaggle còn lại và báo cho Kiên.
-- [ ] Đăng: xuất 5 tập đánh giá và khóa ID.
+- [x] Đăng: xuất 5 tập đánh giá và khóa ID. Chạy `python -m claims.data` để tái tạo. Giữ đủ 123 câu validation, đánh dấu [14 ID trùng test](../data/splits/mmlu_val_overlap.txt) để loại khi chỉnh prompt và tham số. Xem [hướng dẫn](../data/README.md).
 - [ ] Huy: chạy thử vLLM với Qwen3-4B trên T4 và đo token/giây (`kaggle_run.ipynb`, `STEP = "speed"`).
 - [ ] Phát: dựng chỉ mục trên Kaggle và chia sẻ cho cả nhóm. *(Code đã có trên `main`)*
 - [x] Kiên: viết đồ thị, tóm tắt theo lớp, trả lời, đánh giá và dòng lệnh. *(29/12. Còn phải chạy trên dữ liệu thật của Phát và Huy)*

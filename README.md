@@ -17,13 +17,21 @@ the graph is summarised layer by layer into the context of a small language mode
 
 **Status, 29 Dec 2026:** retrieval, claim extraction, graph, summaries, answering, evaluation and the summary judge
 are written and tested, with small laptop trials on real questions. The full pipeline has not been run on Kaggle yet,
-and the evaluation sets are still missing. There are no results yet.
+and all five evaluation splits are frozen. There are no test results yet.
+
+## Evaluation data
+
+Run `python -m claims.data` after installing the package, or use [kaggle_data.ipynb](notebooks/kaggle_data.ipynb).
+This restores 2,712 questions from pinned sources and checks their IDs, order and contents.
+**Exclude the [14 overlapping validation IDs](data/splits/mmlu_val_overlap.txt) from tuning.**
+See [data and review instructions](data/README.md) for VM14K translation, Kaggle inputs and manual review.
 
 ## Run
 
 ```bash
 pip install -e . pytest          # on Kaggle also: pip install vllm
 python -m pytest
+python -m claims.data
 
 # one process per GPU; k/n selects every n-th question or passage
 CUDA_VISIBLE_DEVICES=0 python -m claims.retrieval queries --split mmlu_test --shard 0/8
@@ -32,7 +40,7 @@ CUDA_VISIBLE_DEVICES=0 python -m claims.extraction extract --split mmlu_test --s
 CUDA_VISIBLE_DEVICES=0 python -m claims.run contexts --split mmlu_test --shard 0/8
 CUDA_VISIBLE_DEVICES=0 python -m claims.run answer   --split mmlu_test --shard 0/8
 python -m claims.run evaluate --split mmlu_test pubmedqa medqa vm14k
-python -m claims.run errors   --split mmlu_test
+python -m claims.review sample    # one shared sheet, after all four test sets
 CUDA_VISIBLE_DEVICES=0 python -m claims.extraction judge --split mmlu_val --system S3 S4
 ```
 
