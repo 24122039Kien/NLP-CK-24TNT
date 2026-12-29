@@ -35,6 +35,18 @@ def test_queries_join_rewrite_options_and_hyde():
     assert R.full_query(Q, None).startswith("Which nerve")
 
 
+@pytest.mark.parametrize("raw, clean", [
+    ("Homeostasis definition in medical textbooks and PubMed.", "Homeostasis definition"),
+    ("gene coding sequences terminology PubMed", "gene coding sequences terminology"),
+    ("anatomy involved in rectal examination PubMed textbooks", "anatomy involved in rectal examination"),
+    ("Blackouts dizziness medical textbooks PubMed", "Blackouts dizziness"),
+    ("erythema definition medical textbook PubMed\nmore", "erythema definition"),
+    ('"Type I muscle fibers characteristics"', "Type I muscle fibers characteristics"),
+    ("in vivo medical imaging and MRI", "in vivo medical imaging and MRI"), ("", "")])
+def test_rewrite_does_not_search_for_the_sources_themselves(raw, clean):
+    assert R.clean_rewrite(raw) == clean
+
+
 def test_leak_ratio_finds_a_copied_question_only():
     assert R.leak_ratio(LONG, f"Case: {LONG}. Answer: MI", 8) == 1.0
     assert R.leak_ratio(LONG, "Chest pain radiating to the left arm suggests ischemia", 8) == 0.0

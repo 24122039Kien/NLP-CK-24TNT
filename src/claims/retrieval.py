@@ -49,18 +49,23 @@ DENSE = ("textbooks", "statpearls")         # Appendix A.1: Simple Wikipedia is 
 BGE_QUERY = "Represent this sentence for searching relevant passages: "     # bge v1.5 model card
 
 _WORD = re.compile(r"\w+")
+_SOURCE = re.compile(r"(?:\b(?:in|from)\s+)?(?:\bmedical\s+)?\b(?:textbooks?|pubmed)\b(?:\s+(?:and|or)\b)?", re.IGNORECASE)
 
 
 # --- queries -----------------------------------------------------------------------------------
 
+def clean_rewrite(raw: str) -> str:
+    """First line of the answer. In 8% of the validation questions the model repeats the sources named in the
+    prompt ("... in medical textbooks and PubMed"), which would then be searched for, so they are cut."""
+    line = next((ln for ln in raw.splitlines() if ln.strip()), "")
+    return re.sub(r"\s+", " ", _SOURCE.sub(" ", line)).strip(" .,;:\"'")
+
+
 def make_queries(questions: list[dict], engine, opt: dict) -> list[dict]:
     rewrites = engine.generate([prompts.rewrite(q["question"], q["options"]) for q in questions], opt["rewrite_tokens"])
     answers = engine.generate([prompts.hyde(q["question"], q["options"]) for q in questions], opt["hyde_tokens"])
-    rows = []
-    for q, rewrite, answer in zip(questions, rewrites, answers):
-        line = next((ln.strip().strip('"') for ln in rewrite.splitlines() if ln.strip()), "")
-        rows.append({"id": q["id"], "rewrite": line or q["question"], "hyde": answer.strip()})
-    return rows
+    return [{"id": q["id"], "rewrite": clean_rewrite(rewrite) or q["question"], "hyde": answer.strip()}
+            for q, rewrite, answer in zip(questions, rewrites, answers)]
 
 
 def full_query(question: dict, query: dict | None) -> str:
