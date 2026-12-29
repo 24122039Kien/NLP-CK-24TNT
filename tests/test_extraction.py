@@ -114,3 +114,19 @@ def test_command_line_shards_resume_and_feed_the_next_step(tmp_path, monkeypatch
 def test_speed():
     report = X.speed(Engine(), OPT, copies=2)
     assert report["requests"] == 16 and report["output_tokens"] > 0
+
+
+def test_each_step_gets_its_own_gpu_memory(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(llm, "ModelEngine", lambda cfg, backend: seen.append(cfg) or Engine())
+    monkeypatch.setattr(X, "PROCESSED", tmp_path)
+    monkeypatch.setattr(X, "RESULTS", tmp_path)
+    monkeypatch.setattr(X, "load_passages", lambda split: {})
+    monkeypatch.setattr(X, "run_judge", lambda *_: None)
+    X.main(["speed"])
+    X.main(["extract", "--split", "a"])
+    X.main(["judge", "--split", "a"])
+    cfg = load_config()
+    assert [c["vllm"]["gpu_memory_utilization"] for c in seen] == [0.9, 0.9, 0.9]
+    assert [c["models"]["vllm"] for c in seen] == [cfg["models"]["vllm"]] * 2 + [cfg["models"]["judge"]]
+    assert cfg["vllm"]["gpu_memory_utilization"] == 0.75          # contexts: shared with two other models
