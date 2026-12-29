@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import random
+import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -90,6 +91,28 @@ def pubmed(rows, gold):
     return result
 
 
+_KEY_IN_STEM = re.compile(r"[;:\s]*\[\{'content'.*$", re.DOTALL)
+_LABEL = re.compile(r"^\[?[A-J]\]?\s*[.:)]+\s*(?=[^\W\d_a-z])")
+_LETTER = r"(?<![\w'’-])[A-J](?![\w'’])"
+_CITES_OPTION = re.compile(rf"{_LETTER}\s*(?:[,+&/;-]|và|hoặc|đúng|sai|đều)\s*(?:{_LETTER}|đúng|sai)|"
+                           r"(?i:\b(?:câu|đáp án|ý|phương án|cả))\s+[A-J]{1,4}(?!\w)")
+
+
+def vm_clean(q):
+    """Repair scraping faults of the source. Applied after sampling, so it never changes which IDs are drawn.
+
+    1. Some stems end with the raw answer record, e.g. "...;[{'content': 'b. Sai', 'isCorrect': True}]", which
+       gives the key away. 2. Some options keep an old label ("D. Siêu âm"). 3. Options such as "A và B đúng" cite
+       other options by letter: `fixed_order` tells the answer step not to shuffle them."""
+    options = {a: _LABEL.sub("", t) for a, t in q["options"].items()}
+    out = {**q, "question": _KEY_IN_STEM.sub("", q["question"]).strip(), "options": options}
+    if "isCorrect" in str(out):
+        raise ValueError(f"{q['id']}: the answer key is still in the text")
+    if any(_CITES_OPTION.search(t) for t in options.values()):
+        out["fixed_order"] = True
+    return out
+
+
 def vm_sample(rows, size, seed):
     """Largest-remainder quotas from the original difficulty distribution, then sample valid unique items."""
     counts = Counter(r["difficulty_level"] for r in rows)
@@ -122,6 +145,8 @@ def vm_sample(rows, size, seed):
     rng = random.Random(seed)
     sample = [q for d in sorted(quotas) for q in rng.sample(pools[d], quotas[d])]
     rng.shuffle(sample)
+    sample = [vm_clean(q) for q in sample]
+    print("VM14K options in fixed order:", sum("fixed_order" in q for q in sample))
     print("VM14K exclusions:", dict(skipped), "eligible:", len(seen), "sample:", quotas)
     return sample
 

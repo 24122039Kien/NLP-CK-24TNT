@@ -16,7 +16,9 @@ the locks for an experiment. The original `--freeze` command only creates missin
 | vm14k | 500 | [VM14K](https://huggingface.co/datasets/AnonymouseV/VM14K), shuffled0, original ID |
 
 Each record contains `id`, `question`, `options` (letter to text), `answer` (original letter) and
-`subject`. VM14K also has `difficulty`. PubMedQA maps A/B/C to yes/no/maybe. Neither abstracts nor
+`subject`. VM14K also has `difficulty`, and `fixed_order` on the ten items whose options cite each other by letter
+("A và B đúng"): the answer step does not shuffle them. After sampling, `vm_clean` also removes an answer key that the
+source left inside one stem and stray option labels in two items. The 500 IDs are unaffected. PubMedQA maps A/B/C to yes/no/maybe. Neither abstracts nor
 long answers are exported. The PMID lets retrieval exclude the source paper.
 
 **MMLU overlap.** Matching case-folded, whitespace-normalised stems and unordered choices gives 14

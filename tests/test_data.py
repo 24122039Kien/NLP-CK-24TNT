@@ -1,6 +1,7 @@
 import pytest
 
 from claims import data
+from claims.answer import build_prompt
 from claims.io import read_jsonl
 from claims.retrieval import source_pmid
 
@@ -57,3 +58,28 @@ def test_checked_in_locks():
         values = (data.SPLITS / f"{name}.txt").read_text().splitlines()
         assert len(set(values)) == len(values) == n and not ids.intersection(values)
         ids.update(values)
+
+
+def vm(stem, *options):
+    return data.vm_clean(data.question("x", stem, options, "A", "topic"))
+
+
+def test_vm14k_answer_key_and_stray_labels_are_removed():
+    q = vm("Somatostatin do tụy tiết;[{'content': 'a. Đúng', 'isCorrect': False}, {'content': 'b. Sai', 'isCorrect': True}]",
+           "Đúng", "Sai")
+    assert q["question"] == "Somatostatin do tụy tiết" and "fixed_order" not in q
+    with pytest.raises(ValueError, match="answer key"):
+        vm("Câu hỏi 'isCorrect': True", "Đúng", "Sai")
+    assert vm("Q", "D. Siêu âm", "B: Soi dạ dày", "[C]. Sẽ", "E. coli")["options"] == {
+        "A": "Siêu âm", "B": "Soi dạ dày", "C": "Sẽ", "D": "E. coli"}
+
+
+@pytest.mark.parametrize("text, fixed", [
+    ("A và C", True), ("A,B đúng", True), ("Cả DBC đều đúng", True), ("Câu B và C đúng", True), ("[D]. A và C đúng", True),
+    ("Cả A, B, C", True), ("Tất cả đều đúng", False), ("Cả 3 ý trên", False), ("Vitamin A", False), ("Nhóm máu B", False),
+    ("Đúng", False)])
+def test_options_that_cite_letters_keep_their_order(text, fixed):
+    q = vm("Q", "x", "y", "z", text)
+    assert q.get("fixed_order", False) == fixed
+    orders = {tuple(build_prompt(q, "", run, 42)[1].items()) for run in range(5)}
+    assert (len(orders) == 1) == fixed
