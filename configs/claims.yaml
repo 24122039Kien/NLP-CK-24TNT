@@ -1,0 +1,50 @@
+# Single source of truth for LM03 (CLAIMS) models and hyperparameters.
+seed: 42
+
+paths:
+  splits_dir: data/splits
+  processed_dir: data/processed
+  results_dir: results
+  cache_dir: results/cache
+
+models:
+  main: Qwen/Qwen3-4B
+  judge: Qwen/Qwen3-14B-AWQ
+  embedding: BAAI/bge-large-en-v1.5
+  reranker: BAAI/bge-reranker-v2-m3
+
+engine:
+  backend: vllm              # vllm | ollama
+  dtype: float16             # Kaggle T4 has no bf16
+  enable_thinking: false
+  vllm:
+    setup: kaggle-t4-fp16
+    max_model_len: 8192
+    gpu_memory_utilization: 0.90
+    tensor_parallel_size: 1  # run 1 independent process per T4 GPU
+    chunk_size: 64
+  ollama:
+    setup: local-q4
+    model: hf.co/Qwen/Qwen3-4B-GGUF:Q4_K_M
+    host: http://127.0.0.1:11434
+    num_ctx: 4096
+    chunk_size: 8
+
+extraction:
+  two_pass: true             # Prompt 1 + Prompt 2 (missing claims)
+  triple_fallback: true      # Prompt 6 for malformed triples
+  temperature: 0.0
+  max_new_tokens: 1024
+  fallback_max_new_tokens: 128
+
+graph:
+  merge_cosine_threshold: 0.8
+  top_k_focal: 10
+  max_layers: 3
+  max_claims_per_focal: 30
+  summary_max_tokens: 2000
+
+evaluation:
+  n_option_permutations: 5
+  judge_val_n: 100
+  judge_human_check_n: 50
