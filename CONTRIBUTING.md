@@ -13,11 +13,11 @@ Pull Request vào `main`. Được thêm hoặc sửa các file, thư mục liê
 
 | Tiền tố | Dùng khi | Ví dụ |
 |---|---|---|
-| `feat/` | Phát triển thuật toán hoặc tính năng mới | `feat/huy/sft-lora`, `feat/phat/rag-index` |
-| `fix/` | Sửa lỗi logic hoặc thuật toán | `fix/kien/judge-parse` |
+| `feat/` | Phát triển thuật toán hoặc tính năng mới | `feat/huy/claim-extraction`, `feat/phat/retrieval` |
+| `fix/` | Sửa lỗi logic hoặc thuật toán | `fix/kien/triple-parse` |
 | `docs/` | Viết báo cáo, cập nhật README | `docs/dang/problem-section` |
-| `perf/` | Tối ưu thời gian chạy hoặc bộ nhớ | `perf/phat/faiss-batch` |
-| `test/` | Viết bộ test hoặc script benchmark | `test/dang/router-labels` |
+| `perf/` | Tối ưu thời gian chạy hoặc bộ nhớ | `perf/phat/bm25-batch` |
+| `test/` | Viết bộ test hoặc script benchmark | `test/dang/answer-extraction` |
 
 ## 2. Commit message
 
@@ -33,10 +33,10 @@ Pull Request vào `main`. Được thêm hoặc sửa các file, thư mục liê
   - `docs`: tài liệu, docstring, file Markdown, báo cáo;
   - `test`: thêm test case;
   - `chore`: cấu hình môi trường, thư viện trong `requirements.txt`.
-- **scope** (nên có): module chịu tác động, ví dụ `data`, `sft`, `rag`, `kg`, `router`, `judge`, `eval`, `pipeline`, `report`.
+- **scope** (nên có): module chịu tác động, ví dụ `data`, `retrieval`, `extraction`, `graph`, `summary`, `eval`, `pipeline`, `report`.
 - **mô tả**: dưới 72 ký tự, dùng thể mệnh lệnh hoặc mô tả trực tiếp hành động.
 
-Ví dụ: `feat(rag): build FAISS index from ViMedAQA`
+Ví dụ: `feat(retrieval): fuse BM25 and dense rankings with RRF`
 
 - **Atomic commit:** mỗi commit chỉ giải quyết đúng một vấn đề nhỏ.
 - **Không commit code lỗi:** chạy `python -m pytest` trước khi commit.
@@ -50,19 +50,19 @@ git checkout main
 git pull origin main
 
 # 2. Tạo nhánh
-git checkout -b feat/phat/rag-index
+git checkout -b feat/phat/retrieval
 
 # 3. Code, rồi commit từng phần nhỏ
 git status
-git add src/vicamec/experts/rag.py
-git commit -m "feat(rag): retrieve top-3 documents for a question"
+git add src/claims/retrieval.py
+git commit -m "feat(retrieval): retrieve 3 passages from each corpus"
 
 # 4. Cập nhật theo main trước khi nộp; nếu có conflict thì sửa trên máy mình rồi commit
 git fetch origin
 git merge origin/main
 
 # 5. Đẩy nhánh lên GitHub
-git push -u origin feat/phat/rag-index
+git push -u origin feat/phat/retrieval
 ```
 
 6. Trên GitHub chọn **New Pull Request**: base là `main`, compare là nhánh của mình. Mô tả đã làm gì và kiểm tra
