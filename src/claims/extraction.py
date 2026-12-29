@@ -261,9 +261,9 @@ def main(argv: list[str] | None = None) -> None:
                               "vllm": cfg["judge"]["vllm"]}, args.backend)
         run_judge(args, cfg, engine)
     elif args.step == "extract":
-        run_extract(args, cfg, ModelEngine(cfg, args.backend))
+        run_extract(args, cfg, ModelEngine({**cfg, "vllm": cfg["extraction"]["vllm"]}, args.backend))
     else:
-        report = speed(ModelEngine(cfg, args.backend), cfg["extraction"])
+        report = speed(ModelEngine({**cfg, "vllm": cfg["extraction"]["vllm"]}, args.backend), cfg["extraction"])
         _write(RESULTS / f"speed_{args.backend}.json", {"model": cfg["models"][args.backend], **report})
 
 

@@ -9,6 +9,7 @@ models:
   embedding: BAAI/bge-large-en-v1.5            # paper
   reranker: BAAI/bge-reranker-v2-m3            # paper: bge-reranker-v2-gemma
 
+# 0.75 leaves room for the embedding model and the reranker on the same GPU
 vllm: {dtype: half, gpu_memory_utilization: 0.75, max_model_len: 8192}
 ollama: {host: "http://127.0.0.1:11500", parallel: 4, num_ctx: 4096}
 
@@ -27,6 +28,7 @@ extraction:
   two_pass: true             # paper: Prompt 1, then Prompt 2 for the claims it missed
   max_new_tokens: 1024
   triple_tokens: 128         # Prompt 6, only for claims whose triple could not be read
+  vllm: {dtype: half, gpu_memory_utilization: 0.9, max_model_len: 8192}   # no other model on the GPU: larger batches
 
 graph:
   merge_threshold: 0.8       # paper: UPGMA on entity embeddings, cosine 0.8
