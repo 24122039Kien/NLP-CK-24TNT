@@ -1,12 +1,8 @@
-"""Kaggle script (GPU T4 x2, Internet on): build the retrieval corpora and indexes of CLAIMS.
+"""Kaggle script (GPU T4 x2, Internet on): build the local corpora and their indexes.
 
-GPU 0 embeds the textbooks and GPU 1 StatPearls with bge-large-en-v1.5, while the CPU builds the
-BM25 indexes and Simple Wikipedia. Everything goes to /kaggle/working/indexes/<corpus>/, which is
-the notebook output that the retrieval run reads. At the end a few MMLU validation questions are
-retrieved from the three corpora as a check.
-
-StatPearls may not be redistributed (MedRAG's dataset card), so keep this notebook and its output
-private to the team.
+GPU 0 embeds the textbooks and GPU 1 StatPearls, while the CPU indexes Simple Wikipedia. The output,
+/kaggle/working/indexes/<corpus>/, is the input of kaggle_retrieve.py. StatPearls may not be
+redistributed (MedRAG's dataset card), so keep this notebook and its output private to the group.
 """
 
 import json
@@ -16,81 +12,73 @@ import sys
 import time
 from pathlib import Path
 
-REPO = "https://github.com/24122039Kien/NLP-CK-24TNT.git"
-BRANCH = os.environ.get("CLAIMS_BRANCH", "feat/phat/retrieval")
-STATPEARLS_URL = "https://ftp.ncbi.nlm.nih.gov/pub/litarch/3d/12/statpearls_NBK430685.tar.gz"
-TMP = Path("/tmp/claims")
-OUT = Path("/kaggle/working/indexes")
+REPO, BRANCH = "https://github.com/24122039Kien/NLP-CK-24TNT.git", "feat/phat/retrieval"     # "main" once merged
+STATPEARLS = "https://ftp.ncbi.nlm.nih.gov/pub/litarch/3d/12/statpearls_NBK430685.tar.gz"
+TMP, OUT = Path("/tmp/claims"), Path("/kaggle/working/indexes")
+
+CHECK = """
+from datasets import load_dataset
+from claims.io import PROCESSED, append_jsonl
+rows = []
+for subject in ("anatomy", "professional_medicine"):
+    for i, r in enumerate(load_dataset("cais/mmlu", subject, split="validation").select(range(3))):
+        rows.append({"id": f"{subject}-{i}", "question": r["question"], "options": dict(zip("ABCD", r["choices"])),
+                     "answer": "ABCD"[r["answer"]], "subject": subject})
+append_jsonl(PROCESSED / "questions_check.jsonl", rows)
+"""
 
 
-def sh(cmd: str) -> None:
-    print("$", cmd, flush=True)
-    subprocess.run(cmd, shell=True, check=True)
+def sh(*args, gpu: str | None = None, wait: bool = True, env: dict | None = None):
+    print("$", *args, flush=True)
+    env = dict(env or os.environ)
+    if gpu is not None:
+        env["CUDA_VISIBLE_DEVICES"] = gpu
+    p = subprocess.Popen([str(a) for a in args], env=env, cwd=TMP)
+    if wait and p.wait() != 0:
+        raise SystemExit(f"failed: {args}")
+    return p
 
 
 def main() -> None:
-    t0 = time.time()
-    TMP.mkdir(parents=True, exist_ok=True)
-    repo = TMP / "repo"
-    sh(f"git clone --depth 1 -b {BRANCH} {REPO} {repo}")
-    commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    sh(f"{sys.executable} -m pip install -q bm25s PyStemmer")
-    env = dict(os.environ, PYTHONPATH=str(repo / "src"), TOKENIZERS_PARALLELISM="false")
+    start = time.time()
+    raw, repo = TMP / "raw", TMP / "repo"
+    (raw / "statpearls").mkdir(parents=True, exist_ok=True)
+    sh("git", "clone", "-q", "--depth", "1", "-b", BRANCH, REPO, repo)
+    commit = subprocess.check_output(["git", "-C", str(repo), "rev-parse", "HEAD"], text=True).strip()
+    sh(sys.executable, "-m", "pip", "install", "-q", "bm25s", "PyStemmer")
 
     from huggingface_hub import hf_hub_download, snapshot_download
 
-    raw = TMP / "raw"
-    books = Path(snapshot_download("MedRAG/textbooks", repo_type="dataset", local_dir=raw / "textbooks",
-                                   allow_patterns=["chunk/*.jsonl"])) / "chunk"
+    snapshot_download("MedRAG/textbooks", repo_type="dataset", local_dir=raw / "textbooks",
+                      allow_patterns=["chunk/*.jsonl"])
+    snapshot_download("BAAI/bge-large-en-v1.5", allow_patterns=["*.json", "*.txt", "model.safetensors"])
     wiki = hf_hub_download("wikimedia/wikipedia", "20231101.simple/train-00000-of-00001.parquet",
                            repo_type="dataset", local_dir=raw / "simplewiki")
-    sp_tar = raw / "statpearls.tar.gz"
-    sh(f"curl -sS --retry 5 -o {sp_tar} {STATPEARLS_URL}")
-    sp_dir = raw / "statpearls"
-    sp_dir.mkdir(parents=True, exist_ok=True)
-    sh(f"tar -xzf {sp_tar} -C {sp_dir} --wildcards '*.nxml'")
-    sp_tar.unlink()
-    n_articles = sum(1 for _ in sp_dir.rglob("*.nxml"))
-    print(f"downloads done in {time.time() - t0:.0f}s; {n_articles} StatPearls articles", flush=True)
+    sh("curl", "-sS", "--fail", "--retry", "5", "-o", raw / "statpearls.tar.gz", STATPEARLS)
+    sh("tar", "-xzf", raw / "statpearls.tar.gz", "-C", raw / "statpearls", "--wildcards", "*.nxml")
+    print(f"commit {commit}; downloads done after {time.time() - start:.0f}s", flush=True)
 
-    n_gpu = int(subprocess.run([sys.executable, "-c", "import torch; print(torch.cuda.device_count())"],
-                               capture_output=True, text=True).stdout.strip() or 0)
-    print("GPUs:", n_gpu, flush=True)
-    if n_gpu == 0:
-        raise SystemExit("no GPU: choose the T4 x2 accelerator")
-    second = f"cuda:{n_gpu - 1}"
+    env = dict(os.environ, PYTHONPATH=str(repo / "src"), JAX_PLATFORMS="cpu")
     build = [sys.executable, "-m", "claims.retrieval", "build"]
-    jobs = [subprocess.Popen(build + ["textbooks", "--raw", str(books), "--dense", "--device", "cuda:0",
-                                      "--batch-size", "128", "--root", str(OUT)], env=env),
-            subprocess.Popen(build + ["statpearls", "--raw", str(sp_dir), "--dense", "--device", second,
-                                      "--batch-size", "128", "--root", str(OUT)], env=env)]
-    subprocess.run(build + ["wikipedia", "--raw", str(wiki), "--root", str(OUT)], env=env, check=True)
-    for job in jobs:
-        if job.wait() != 0:
-            raise SystemExit(f"index build failed: {job.args}")
+    jobs = [sh(*build, name, "--raw", path, "--root", OUT, gpu=gpu, env=env, wait=False)
+            for name, path, gpu in (("textbooks", raw / "textbooks/chunk", "0"), ("statpearls", raw / "statpearls", "1"),
+                                    ("wikipedia", wiki, ""))]
+    codes = [j.wait() for j in jobs]
+    print(f"build exit codes {codes} after {time.time() - start:.0f}s", flush=True)
+    if any(codes):
+        raise SystemExit("index build failed")
 
-    # Check: retrieve a few MMLU validation questions from the three local corpora.
-    from datasets import load_dataset
-
-    val = load_dataset("cais/mmlu", "anatomy", split="validation")
-    qfile = TMP / "questions_check.jsonl"
-    with open(qfile, "w", encoding="utf-8") as f:
-        for i, row in enumerate(val.select(range(5))):
-            f.write(json.dumps({"id": f"mmlu-anatomy-val-{i}", "question": row["question"],
-                                "options": dict(zip("ABCD", row["choices"])), "answer": "ABCD"[row["answer"]]}) + "\n")
-    subprocess.run([sys.executable, "-m", "claims.retrieval", "retrieve", "--set", "check", "--questions", str(qfile),
-                    "--no-pubmed", "--root", str(OUT)], env=env, check=True, cwd=TMP)
-    for line in open(TMP / "data/processed/passages_check.jsonl", encoding="utf-8"):
+    # Check: six MMLU validation questions, without rewriting or HyDE.
+    sh(sys.executable, "-c", CHECK, env=env)
+    sh(sys.executable, "-m", "claims.retrieval", "retrieve", "--split", "check", "--plain-query", "--root", OUT,
+       gpu="0", env=env)
+    for line in (repo / "data/processed/passages_check.jsonl").read_text(encoding="utf-8").splitlines():
         row = json.loads(line)
-        print("==", row["id"])
-        for p in row["passages"]:
-            print("  ", p["pid"], round(p["score"], 4), "|", p["text"][:120].replace("\n", " "))
-
-    summary = {"commit": commit, "branch": BRANCH, "minutes": round((time.time() - t0) / 60, 1),
-               "corpora": {d.name: json.loads((d / "meta.json").read_text()) for d in sorted(OUT.iterdir())
-                           if (d / "meta.json").exists()}}
-    (OUT / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-    print(json.dumps(summary, indent=2))
+        print("==", row["id"], *(f"\n   {p['pid']} | {p['title'][:50]} | {p['text'][:90]}" for p in row["passages"]))
+    meta = {d.parent.name: json.loads(d.read_text()) for d in sorted(OUT.glob("*/meta.json"))}
+    summary = {"commit": commit, "minutes": round((time.time() - start) / 60, 1), "corpora": meta}
+    (OUT / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+    print(json.dumps(summary, indent=1))
 
 
 if __name__ == "__main__":
