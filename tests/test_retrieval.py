@@ -1,122 +1,139 @@
+import json
+
 import numpy as np
+import pytest
 
-from claims.retrieval import (Corpus, build_corpus, build_query, clean_generation, dense_search, format_options,
-                              keep_top, leak_ratio, make_queries, or_query, parse_pubmed_xml, retrieve, rrf,
-                              source_pmid)
+from claims import retrieval as R
+from claims.corpora import passage
+from claims.io import append_jsonl, load_config, load_passages, read_jsonl
 
+OPT = load_config()["retrieval"]
 Q = {"id": "q1", "question": "Which nerve exits the stylomastoid foramen?",
-     "options": {"A": "Facial nerve", "B": "Vagus nerve"}}
+     "options": {"A": "Facial nerve", "B": "Vagus nerve"}, "answer": "A", "subject": "anatomy"}
+LONG = "A 45 year old man presents with crushing chest pain radiating to the left arm"
 
 
-def test_options_from_dict_or_list():
-    assert format_options({"A": "x", "B": "y"}) == "A. x\nB. y"
-    assert format_options(["x", "y"]) == "A. x\nB. y"
+class FakeEngine:
+    """Embeds a text as its counts of a few words, and answers every prompt with a fixed text."""
+    cfg = {"models": {"embedding": "fake"}}
+    vocab = ("facial", "vagus", "insulin", "aspirin", "gout")
+
+    def embed(self, texts):
+        v = np.array([[t.lower().count(w) + 1e-3 for w in self.vocab] for t in texts], dtype=np.float32)
+        return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+    def generate(self, prompts, max_tokens):
+        return ['\n"stylomastoid foramen nerve"\nextra' if p.endswith("Search query:") else " A. Facial nerve. "
+                for p in prompts]
 
 
-def test_query_is_rewrite_options_and_hyde():
-    assert build_query(Q) == "Which nerve exits the stylomastoid foramen?\nA. Facial nerve\nB. Vagus nerve"
-    assert build_query(Q, "stylomastoid foramen nerve", "A. The facial nerve.").splitlines() == [
-        "stylomastoid foramen nerve", "A. Facial nerve", "B. Vagus nerve", "A. The facial nerve."]
+def test_queries_join_rewrite_options_and_hyde():
+    row = R.make_queries([Q], FakeEngine(), OPT)[0]
+    assert row == {"id": "q1", "rewrite": "stylomastoid foramen nerve", "hyde": "A. Facial nerve."}
+    assert R.full_query(Q, row).splitlines() == ["stylomastoid foramen nerve", "A. Facial nerve", "B. Vagus nerve",
+                                                 "A. Facial nerve."]
+    assert R.full_query(Q, None).startswith("Which nerve")
 
 
-def test_generation_cleanup():
-    assert clean_generation("<think>\n...\n</think>\n\n  facial nerve foramen\nmore", one_line=True) == "facial nerve foramen"
-    assert clean_generation("<think></think>A. Facial nerve, because ...") == "A. Facial nerve, because ..."
+def test_leak_ratio_finds_a_copied_question_only():
+    assert R.leak_ratio(LONG, f"Case: {LONG}. Answer: MI", 8) == 1.0
+    assert R.leak_ratio(LONG, "Chest pain radiating to the left arm suggests ischemia", 8) == 0.0
+    assert R.leak_ratio("Too short?", "Too short?", 8) == 0.0
 
 
-def test_make_queries_pairs_rewrite_and_hyde():
-    def fake(prompts):
-        assert len(prompts) == 2 and "Search query:" in prompts[0] and prompts[1].endswith("Answer:")
-        return ['"stylomastoid foramen nerve"', "A. Facial nerve. It exits there."]
-    assert make_queries([Q], fake) == [{"id": "q1", "rewrite": "stylomastoid foramen nerve",
-                                        "hyde": "A. Facial nerve. It exits there."}]
-
-
-def test_leak_ratio():
-    long_q = "A 45 year old man presents with crushing chest pain radiating to the left arm"
-    assert leak_ratio(long_q, "Case: " + long_q + ". Answer: MI") == 1.0
-    assert leak_ratio(long_q, "Chest pain radiating to the left arm suggests ischemia") == 0.0
-    assert leak_ratio("Short question here?", "Short question here?") == 0.0     # under 8 words
-
-
-def test_source_pmid():
-    assert source_pmid("21645374") == "21645374"
-    assert source_pmid("pubmedqa-21645374") == "21645374"
+def test_source_pmid_must_be_a_pubmed_id():
+    assert R.source_pmid("21645374") == R.source_pmid("pubmedqa-21645374") == "21645374"
+    with pytest.raises(ValueError):
+        R.source_pmid("pubmedqa-17")
 
 
 def test_rrf_rewards_agreement():
-    fused = rrf([[1, 2, 3], [3, 1, 4]])
-    assert [d for d, _ in fused][:2] == [1, 3]
-    assert abs(dict(fused)[1] - (1 / 61 + 1 / 62)) < 1e-12
+    assert R.rrf([[1, 2, 3], [3, 1, 4]], 60)[:2] == [1, 3]
 
 
-def test_dense_search_matches_numpy():
+def test_dense_search_is_exact_across_blocks():
     rng = np.random.default_rng(0)
-    m = rng.normal(size=(300, 16)).astype(np.float32)
-    q = rng.normal(size=(4, 16)).astype(np.float32)
-    got = dense_search(m, q, k=5, block=64)
+    m, q = rng.normal(size=(300, 16)).astype(np.float32), rng.normal(size=(4, 16)).astype(np.float32)
     scores = q @ m.T
-    want = -np.sort(-scores, axis=1)[:, :5]
-    picked = np.take_along_axis(scores, np.array(got), axis=1)
-    assert np.allclose(picked, want, atol=0.05)                      # fp16 on the GPU may swap near-ties
+    got = np.take_along_axis(scores, np.array(R.dense_search(m, q, k=5, block=64)), axis=1)
+    assert np.allclose(got, -np.sort(-scores, axis=1)[:, :5], atol=0.05)      # fp16 may swap near-ties
 
 
-def test_or_query():
-    assert or_query("Which drug is most effective for acute gout in a patient?") == \
-        "drug OR effective OR acute OR gout"
+XML = """<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>123</PMID><Article>
+<ArticleTitle>Colchicine for <i>gout</i></ArticleTitle><Abstract><AbstractText Label="AIM">Gout is common.</AbstractText>
+<AbstractText Label="RESULTS">Colchicine helped.</AbstractText></Abstract></Article></MedlineCitation></PubmedArticle>
+<PubmedArticle><MedlineCitation><PMID>456</PMID><Article><ArticleTitle>No abstract</ArticleTitle></Article>
+</MedlineCitation></PubmedArticle></PubmedArticleSet>"""
 
 
-PUBMED_XML = """<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>123</PMID><Article>
-<ArticleTitle>Colchicine for <i>gout</i></ArticleTitle><Abstract>
-<AbstractText Label="BACKGROUND">Gout is common.</AbstractText>
-<AbstractText Label="RESULTS">Colchicine helped.</AbstractText></Abstract></Article></MedlineCitation>
-</PubmedArticle><PubmedArticle><MedlineCitation><PMID>456</PMID><Article><ArticleTitle>No abstract</ArticleTitle>
-</Article></MedlineCitation></PubmedArticle></PubmedArticleSet>"""
+def test_parse_pubmed_xml():
+    assert R.parse_pubmed_xml(XML) == {"123": {"title": "Colchicine for gout",
+                                               "text": "AIM: Gout is common. RESULTS: Colchicine helped."}}
 
 
-def test_parse_pubmed_xml_joins_sections_and_skips_empty():
-    assert parse_pubmed_xml(PUBMED_XML) == {
-        "123": {"title": "Colchicine for gout", "text": "BACKGROUND: Gout is common. RESULTS: Colchicine helped."}}
+def test_pubmed_widens_a_narrow_search_and_reuses_its_cache(tmp_path, monkeypatch):
+    calls = []
+
+    def fake_get(self, endpoint, **params):
+        calls.append((endpoint, params.get("term")))
+        if endpoint == "efetch.fcgi":
+            return XML
+        ids = ["456"] if " OR " not in params["term"] else ["456", "123"]
+        return json.dumps({"esearchresult": {"idlist": ids}})
+
+    monkeypatch.setattr(R.PubMed, "_get", fake_get)
+    first = R.PubMed(tmp_path).search(["colchicine gout", "colchicine gout"])
+    assert [p["pid"] for p in first[0]] == ["pubmed:123"] and first[0] == first[1]
+    assert calls == [("esearch.fcgi", "colchicine gout"), ("esearch.fcgi", "colchicine OR gout"), ("efetch.fcgi", None)]
+    assert R.PubMed(tmp_path).search(["colchicine gout"]) == first[:1] and len(calls) == 3
 
 
-def test_keep_top_drops_leaks_and_banned_articles():
-    q = "A 45 year old man presents with crushing chest pain radiating to the left arm"
-    docs = [({"pid": "pubmed:1", "source": "pubmed", "text": "irrelevant source"}, 0.9),
-            ({"pid": "x:2", "source": "x", "text": q + " Answer: B"}, 0.8),
-            ({"pid": "x:3", "source": "x", "text": "ok"}, 0.7)]
-    stats = {"leaked_removed": 0, "source_article_removed": 0}
-    kept = keep_top(q, docs, 3, stats, banned={"pubmed:1"})
-    assert [d["pid"] for d in kept] == ["x:3"]
-    assert stats["leaked_removed"] == 1 and stats["source_article_removed"] == 1
+def small_corpus(root):
+    texts = ["The facial nerve leaves the skull through the stylomastoid foramen.",
+             "The vagus nerve passes through the jugular foramen.", "Insulin lowers blood glucose.",
+             "Aspirin inhibits cyclooxygenase.", "Gout is treated with colchicine."]
+    R.build_corpus("textbooks", [passage("textbooks", str(i), "", t) for i, t in enumerate(texts)], FakeEngine(), root)
+    return R.Corpus("textbooks", root)
 
 
 class FakePubMed:
-    def __init__(self):
-        self.saved = False
-
-    def search(self, term):
-        return ["111", "222"]
-
-    def fetch(self, pmids):
-        return {"111": {"title": "Source", "text": "the article the question came from"},
-                "222": {"title": "Other", "text": "facial nerve palsy"}}
-
-    def save(self):
-        self.saved = True
+    def search(self, terms):
+        return [[passage("pubmed", "21645374", "Source", "facial facial"), passage("pubmed", "7", "Leak", LONG),
+                 passage("pubmed", "22222222", "Other", "facial nerve palsy")] for _ in terms]
 
 
-def test_retrieve_end_to_end_with_bm25(tmp_path):
-    docs = [{"pid": f"textbooks:{i}", "source": "textbooks", "title": "Anatomy", "text": t}
-            for i, t in enumerate(["The facial nerve leaves the skull through the stylomastoid foramen.",
-                                   "The vagus nerve passes through the jugular foramen.",
-                                   "Insulin lowers blood glucose.", "Aspirin inhibits cyclooxygenase."])]
-    meta = build_corpus("textbooks", docs, tmp_path)
-    assert meta["passages"] == 4
-    corpus = Corpus("textbooks", tmp_path)
-    pm = FakePubMed()
-    pq = dict(Q, id="111")
-    rows, stats = retrieve([pq], {}, [corpus], None, pm, pubmedqa=True)
+def test_pubmedqa_never_returns_its_source_article_or_a_copied_question(tmp_path):
+    q = {**Q, "id": "21645374", "question": LONG + " facial?"}
+    rows, stats = R.retrieve("pubmedqa", [q], {}, [small_corpus(tmp_path)], FakeEngine(), FakePubMed(), OPT)
     passages = rows[0]["passages"]
-    assert [p["pid"] for p in passages if p["source"] == "textbooks"] == ["textbooks:0", "textbooks:1"]  # score 0 dropped
-    assert [p["pid"] for p in passages if p["source"] == "pubmed"] == ["pubmed:222"]   # 111 is the source
-    assert stats["pubmed"]["source_article_removed"] == 1 and pm.saved
+    assert [p["pid"] for p in passages if p["source"] == "pubmed"] == ["pubmed:22222222"]
+    assert passages[0]["pid"] == "textbooks:0" and len(passages) == 4
+    assert stats["pubmed"] == {"returned": 1, "questions_short": 1, "source_article_removed": 1,
+                               "leaks_removed": {"count": 1, "pids": ["pubmed:7"]}}
+    other, _ = R.retrieve("mmlu_test", [q], {}, [], FakeEngine(), FakePubMed(), OPT)
+    assert "pubmed:21645374" in [p["pid"] for p in other[0]["passages"]]       # only PubMedQA bans it
+
+
+def test_command_line_runs_from_questions_to_passages(tmp_path, monkeypatch):
+    import claims.io
+    import claims.llm
+
+    for module in (R, claims.io):
+        monkeypatch.setattr(module, "PROCESSED", tmp_path / "processed")
+    monkeypatch.setattr(R, "RESULTS", tmp_path / "results")
+    monkeypatch.setattr(claims.llm, "ModelEngine", lambda cfg, backend: FakeEngine())
+    small_corpus(tmp_path)
+    questions = [{**Q, "id": f"q{i}"} for i in range(5)]
+    append_jsonl(tmp_path / "processed" / "questions_mini.jsonl", questions)
+    tail = ["--split", "mini", "--corpora", "textbooks", "--root", str(tmp_path)]
+    R.main(["queries", "--split", "mini", "--shard", "0/2"])
+    with pytest.raises(SystemExit, match="2 questions have no query"):
+        R.main(["retrieve", *tail])
+    for _ in range(2):                                                          # the second run adds nothing
+        R.main(["queries", "--split", "mini", "--shard", "1/2"])
+    assert len(read_jsonl(tmp_path / "processed" / "queries_mini.1-of-2.jsonl")) == 2
+    R.main(["retrieve", *tail])
+    passages = load_passages("mini")
+    assert list(passages) == [q["id"] for q in questions]
+    assert all(set(p) == {"pid", "source", "title", "text", "score"} for row in passages.values() for p in row)
+    assert json.loads((tmp_path / "results" / "retrieval_stats.json").read_text())["mini"]["questions"] == 5

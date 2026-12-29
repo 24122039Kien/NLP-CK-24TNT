@@ -11,6 +11,15 @@ models:
 vllm: {dtype: half, gpu_memory_utilization: 0.75, max_model_len: 8192}
 ollama: {host: "http://127.0.0.1:11500", parallel: 4, num_ctx: 4096}
 
+retrieval:
+  per_source: 3              # paper: passages kept from each corpus
+  candidates: 20             # ours: taken from each retriever before fusion and the leakage filter
+  rrf_k: 60                  # Cormack et al. (2009)
+  leak_ngram: 8              # ours: a passage holding this share of the question's word 8-grams is dropped
+  leak_ratio: 0.5
+  rewrite_tokens: 64         # ours
+  hyde_tokens: 384           # ours
+
 graph:
   merge_threshold: 0.8       # paper: UPGMA on entity embeddings, cosine 0.8
 

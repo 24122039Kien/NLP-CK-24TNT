@@ -1,27 +1,19 @@
-"""Retrieval step of CLAIMS (paper §3.1 and App. A.1; plan 2.2-2.3).
+"""Retrieval (paper Section 3 and Appendix A.1; plan 2.2 and 2.3).
 
-For each question the query is the rewritten question, the answer options and a HyDE candidate
-answer with its explanation (Prompt 3). Three passages come from each corpus:
+    python -m claims.retrieval build textbooks --raw data/raw/corpora/textbooks/chunk
+    python -m claims.retrieval queries  --split mmlu_val mmlu_test --shard 0/2
+    python -m claims.retrieval retrieve --split mmlu_val mmlu_test
 
-    textbooks, statpearls   BM25 + dense (bge-large-en-v1.5), fused with Reciprocal Rank Fusion
+The query is the rewritten question, the options and a HyDE answer with its explanation. Each corpus
+gives three passages:
+
+    textbooks, statpearls   BM25 and dense vectors, fused with Reciprocal Rank Fusion
     wikipedia               BM25
-    pubmed                  NCBI E-utilities search on the rewritten question, then the abstracts
-                            are ranked by dense similarity to the full query (the paper used the
-                            GLKB dense API, which we cannot call)
+    pubmed                  PubMed search on the rewritten question; its abstracts are then ranked by
+                            dense similarity to the full query (the paper calls the GLKB dense API)
 
-Leakage (plan 2.3): a passage holding at least half of the question's word 8-grams is dropped, and
-for PubMedQA the source article (PMID = question id) is never returned. Both are counted.
-
-    python -m claims.retrieval build textbooks --raw data/raw/corpora/textbooks/chunk --dense
-    python -m claims.retrieval build statpearls --raw <dir with .nxml> --dense --device cuda:1
-    python -m claims.retrieval build wikipedia --raw <simple wiki parquet>
-    python -m claims.retrieval queries --set mmlu_val          (needs claims.llm; fp16 on Kaggle)
-        -> data/processed/queries_<set>.jsonl: {id, rewrite, hyde}
-    python -m claims.retrieval retrieve --set mmlu_val --queries data/processed/queries_mmlu_val.jsonl
-        -> data/processed/passages_<set>.jsonl: {id, passages: [{pid, source, title, text, score}]}
-
-Without --queries the query is the question and its options only (no rewrite, no HyDE): enough to
-test the indexes, not for the reported runs.
+A passage that holds half of the question's word 8-grams is dropped, and PubMedQA never gets back the
+article its question was written from. Both are counted in results/retrieval_stats.json.
 """
 
 from __future__ import annotations
@@ -30,496 +22,376 @@ import argparse
 import json
 import os
 import re
+import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Iterable, Sequence
 
 import numpy as np
 
-from .corpora import clean, read_docs, write_docs
+from . import corpora as C
+from . import prompts
+from .io import (PROCESSED, RESULTS, ROOT, append_jsonl, load_config, load_questions, parse_shard, read_jsonl,
+                 read_shards, shard_name)
 
-INDEX_DIR = Path("data/indexes")
-PROCESSED = Path("data/processed")
-DENSE_MODEL = "BAAI/bge-large-en-v1.5"
-QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
-HYBRID = ("textbooks", "statpearls")        # BM25 + dense; the others are BM25 only (App. A.1)
-CORPORA = ("textbooks", "statpearls", "wikipedia")
-PER_SOURCE = 3                                # passages kept from each corpus (App. A.1)
-CANDIDATES = 20                               # taken from each retriever before fusion and filtering
-RRF_K = 60
-LEAK_N, LEAK_RATIO = 8, 0.5
-REWRITE_TOKENS, HYDE_TOKENS = 64, 384
+# bm25s uses JAX when it is installed, as on Kaggle, and JAX then reserves 75% of the GPU.
+os.environ.setdefault("JAX_PLATFORMS", "cpu")
 
-# --- queries ---------------------------------------------------------------------------------
-
-# Prompt 3 of the paper, word for word.
-HYDE_PROMPT = """Consider the following question and answer options. Choose the correct response and explain your decision.
-Question: {question}
-Answer Options: {answer_options}
-Answer:"""
-
-# The paper rewrites the question (Ma et al., 2023) but does not print its prompt. Ours asks for a
-# keyword query, which BM25 and the PubMed search engine both handle better than a full sentence.
-REWRITE_PROMPT = """Rewrite the following medical question as a short search query for finding relevant passages in medical textbooks and PubMed. Keep the key medical terms, drop filler words, and do not answer the question. Reply with the query only, on one line.
-Question: {question}
-Answer Options: {answer_options}
-Search query:"""
-
-_THINK = re.compile(r"<think>.*?</think>", re.S)
-
-
-def format_options(options: dict | Sequence) -> str:
-    if isinstance(options, dict):
-        return "\n".join(f"{k}. {v}" for k, v in options.items())
-    return "\n".join(f"{chr(65 + i)}. {v}" for i, v in enumerate(options))
-
-
-def query_prompts(question: str, options: dict | Sequence) -> tuple[str, str]:
-    opts = format_options(options)
-    return (REWRITE_PROMPT.format(question=question, answer_options=opts),
-            HYDE_PROMPT.format(question=question, answer_options=opts))
-
-
-def clean_generation(text: str, one_line: bool = False) -> str:
-    text = _THINK.sub("", text).strip()
-    if one_line:
-        text = next((ln.strip().strip('"') for ln in text.splitlines() if ln.strip()), "")
-    return text
-
-
-def llm_generate(llm) -> Callable[[list[str]], list[str]]:
-    """Adapter for claims.llm.CachedLLM: a rewrite is one line, a HyDE answer a short explanation."""
-    from .llm import Request
-
-    def generate(prompts: list[str]) -> list[str]:
-        reqs = [Request(prompt=p, max_new_tokens=REWRITE_TOKENS if p.endswith("Search query:") else HYDE_TOKENS)
-                for p in prompts]
-        return [g.text for g in llm.generate(reqs)]
-
-    return generate
-
-
-def make_queries(questions: list[dict], generate: Callable[[list[str]], list[str]]) -> list[dict]:
-    """`generate` maps prompts to completions, in order."""
-    prompts = [p for q in questions for p in query_prompts(q["question"], q["options"])]
-    outs = generate(prompts)
-    rows = []
-    for i, q in enumerate(questions):
-        rewrite = clean_generation(outs[2 * i], one_line=True) or q["question"]
-        rows.append({"id": q["id"], "rewrite": rewrite, "hyde": clean_generation(outs[2 * i + 1])})
-    return rows
-
-
-def build_query(question: dict, rewrite: str | None = None, hyde: str | None = None) -> str:
-    """Rewritten question + answer options + candidate answer (paper §3.1)."""
-    parts = [rewrite or question["question"], format_options(question["options"])]
-    if hyde:
-        parts.append(hyde)
-    return "\n".join(parts)
-
-
-# --- leakage ---------------------------------------------------------------------------------
+INDEX_DIR = ROOT / "data" / "indexes"
+PUBMED_CACHE = ROOT / "data" / "raw" / "corpora" / "pubmed"
+LOADERS = {"textbooks": C.load_textbooks, "statpearls": C.load_statpearls, "wikipedia": C.load_wikipedia}
+DENSE = ("textbooks", "statpearls")         # Appendix A.1: Simple Wikipedia is searched with BM25 only
+BGE_QUERY = "Represent this sentence for searching relevant passages: "     # bge v1.5 model card
 
 _WORD = re.compile(r"\w+")
 
 
-def word_ngrams(text: str, n: int) -> set[tuple[str, ...]]:
+# --- queries -----------------------------------------------------------------------------------
+
+def make_queries(questions: list[dict], engine, opt: dict) -> list[dict]:
+    rewrites = engine.generate([prompts.rewrite(q["question"], q["options"]) for q in questions], opt["rewrite_tokens"])
+    answers = engine.generate([prompts.hyde(q["question"], q["options"]) for q in questions], opt["hyde_tokens"])
+    rows = []
+    for q, rewrite, answer in zip(questions, rewrites, answers):
+        line = next((ln.strip().strip('"') for ln in rewrite.splitlines() if ln.strip()), "")
+        rows.append({"id": q["id"], "rewrite": line or q["question"], "hyde": answer.strip()})
+    return rows
+
+
+def full_query(question: dict, query: dict | None) -> str:
+    """Rewritten question, options, candidate answer. Without `query`: the question and its options."""
+    query = query or {}
+    parts = [query.get("rewrite") or question["question"], prompts.option_lines(question["options"]), query.get("hyde")]
+    return "\n".join(p for p in parts if p)
+
+
+# --- leakage -----------------------------------------------------------------------------------
+
+def ngrams(text: str, n: int) -> set[tuple[str, ...]]:
     words = _WORD.findall(text.lower())
     return {tuple(words[i:i + n]) for i in range(len(words) - n + 1)}
 
 
-def leak_ratio(question: str, text: str, n: int = LEAK_N) -> float:
-    """Share of the question's word n-grams found in `text`; 0 for questions shorter than n words."""
-    q = word_ngrams(question, n)
-    return len(q & word_ngrams(text, n)) / len(q) if q else 0.0
+def leak_ratio(question: str, text: str, n: int) -> float:
+    """Share of the question's word n-grams found in `text`; 0 for a question shorter than n words."""
+    q = ngrams(question, n)
+    return len(q & ngrams(text, n)) / len(q) if q else 0.0
 
 
-def source_pmid(question_id: str) -> str | None:
-    """PubMedQA ids are the PMID of the article the question was written from."""
-    digits = re.sub(r"\D", "", str(question_id))
-    return digits or None
+def source_pmid(question_id: str) -> str:
+    """The PubMed id of the article a PubMedQA question comes from; it is the question's id. A wrong id
+    would silently switch the leakage filter off, so it is an error."""
+    m = re.search(r"(?<!\d)(\d{6,8})$", str(question_id))
+    if not m:
+        raise ValueError(f"PubMedQA id {question_id!r} does not end with a PubMed id")
+    return m.group(1)
 
 
-# --- fusion ----------------------------------------------------------------------------------
+# --- indexes -----------------------------------------------------------------------------------
 
-def rrf(rankings: Sequence[Sequence[int]], k: int = RRF_K) -> list[tuple[int, float]]:
-    """Reciprocal Rank Fusion (Cormack et al., 2009): sum of 1 / (k + rank), rank from 1."""
+def index_text(doc: dict) -> str:
+    """Title and text, like MedRAG's `contents`: what both retrievers see."""
+    title = doc.get("title", "")
+    return doc["text"] if not title else f"{title}{'' if title[-1] in '.?!' else '.'} {doc['text']}"
+
+
+def rrf(rankings: Sequence[Sequence[int]], k: int) -> list[int]:
+    """Reciprocal Rank Fusion: documents by the sum of 1 / (k + rank)."""
     score: dict[int, float] = {}
     for ranking in rankings:
         for rank, doc in enumerate(ranking, 1):
             score[doc] = score.get(doc, 0.0) + 1.0 / (k + rank)
-    return sorted(score.items(), key=lambda x: (-x[1], x[0]))
+    return sorted(score, key=lambda d: (-score[d], d))
 
 
-# --- indexes ---------------------------------------------------------------------------------
+def _tokenize(texts: list[str], **kw):
+    import bm25s
+    import Stemmer
 
-def index_text(doc: dict) -> str:
-    """What BM25 and the embedder see: title and text, like MedRAG's `contents`."""
-    title, text = doc.get("title", ""), doc["text"]
-    if not title:
-        return text
-    return f"{title}{'' if title.endswith(('.', '?', '!')) else '.'} {text}"
-
-
-class BM25Index:
-    def __init__(self, retriever):
-        self.retriever = retriever
-
-    @staticmethod
-    def _stemmer():
-        import Stemmer
-
-        return Stemmer.Stemmer("english")
-
-    @classmethod
-    def build(cls, texts: list[str], save_dir: Path) -> "BM25Index":
-        import bm25s
-
-        tokens = bm25s.tokenize(texts, stopwords="en", stemmer=cls._stemmer(), show_progress=False)
-        retriever = bm25s.BM25()
-        retriever.index(tokens, show_progress=False)
-        retriever.save(str(save_dir), show_progress=False)
-        return cls(retriever)
-
-    @classmethod
-    def load(cls, save_dir: Path) -> "BM25Index":
-        import bm25s
-
-        return cls(bm25s.BM25.load(str(save_dir), mmap=True, show_progress=False))
-
-    def search(self, queries: list[str], k: int) -> list[list[int]]:
-        import bm25s
-
-        tokens = bm25s.tokenize(queries, stopwords="en", stemmer=self._stemmer(), return_ids=False,
-                                show_progress=False)
-        tokens = [t or ["_"] for t in tokens]          # an empty query matches nothing
-        k = min(k, int(self.retriever.scores["num_docs"]))
-        docs, scores = self.retriever.retrieve(tokens, k=k, show_progress=False)
-        return [[int(d) for d, s in zip(row, srow) if s > 0] for row, srow in zip(docs, scores)]
-
-
-class Embedder:
-    def __init__(self, model: str = DENSE_MODEL, device: str | None = None, batch_size: int = 64):
-        from sentence_transformers import SentenceTransformer
-
-        self.name = model
-        self.model = SentenceTransformer(model, device=device)
-        self.model.max_seq_length = 512
-        if self.model.device.type == "cuda":
-            self.model.half()
-        self.batch_size = batch_size
-        self.instruction = QUERY_INSTRUCTION if "bge" in model.lower() else ""
-
-    def passages(self, texts: list[str], progress: bool = False) -> np.ndarray:
-        return self.model.encode(texts, batch_size=self.batch_size, normalize_embeddings=True,
-                                 convert_to_numpy=True, show_progress_bar=progress).astype(np.float16)
-
-    def queries(self, texts: list[str]) -> np.ndarray:
-        return self.model.encode([self.instruction + t for t in texts], batch_size=self.batch_size,
-                                 normalize_embeddings=True, convert_to_numpy=True).astype(np.float16)
+    return bm25s.tokenize(texts, stopwords="en", stemmer=Stemmer.Stemmer("english"), show_progress=False, **kw)
 
 
 def dense_search(matrix: np.ndarray, queries: np.ndarray, k: int, block: int = 65536) -> list[list[int]]:
-    """Exact inner-product top-k (same as a FAISS IndexFlatIP), on the GPU when there is one."""
+    """Exact inner-product search in blocks, on the GPU when there is one."""
     import torch
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    dtype = torch.float16 if device == "cuda" else torch.float32
-    q = torch.from_numpy(queries).to(device, dtype)
-    best_s = torch.full((len(queries), 0), -1e4, device=device, dtype=dtype)
-    best_i = torch.zeros((len(queries), 0), dtype=torch.long, device=device)
+    device, dtype = ("cuda", torch.float16) if torch.cuda.is_available() else ("cpu", torch.float32)
+    q = torch.from_numpy(np.ascontiguousarray(queries)).to(device, dtype)
+    scores, ids = [], []
     for start in range(0, len(matrix), block):
-        m = torch.from_numpy(matrix[start:start + block]).to(device, dtype)
-        s = q @ m.T
-        top = min(k, s.shape[1])
-        vs, ix = s.topk(top, dim=1)
-        best_s = torch.cat([best_s, vs], 1)
-        best_i = torch.cat([best_i, ix + start], 1)
-        keep = best_s.topk(min(k, best_s.shape[1]), dim=1)
-        best_s, best_i = keep.values, best_i.gather(1, keep.indices)
-    return best_i.cpu().tolist()
+        part = torch.from_numpy(np.array(matrix[start:start + block])).to(device, dtype)
+        top = (q @ part.T).topk(min(k, len(part)), dim=1)
+        scores.append(top.values)
+        ids.append(top.indices + start)
+    all_scores, all_ids = torch.cat(scores, 1), torch.cat(ids, 1)
+    best = all_scores.topk(min(k, all_scores.shape[1]), dim=1).indices
+    return all_ids.gather(1, best).cpu().tolist()
 
 
-class Corpus:
-    """docs.jsonl + bm25/ (+ dense.npy) under data/indexes/<name>/."""
+def build_corpus(name: str, docs: Iterable[dict], engine=None, root: Path = INDEX_DIR) -> dict:
+    """Write docs.jsonl, bm25/ and, with an engine, dense.npy (float16 unit vectors)."""
+    import bm25s
 
-    def __init__(self, name: str, root: Path = INDEX_DIR):
-        self.name, self.dir = name, Path(root) / name
-        self.docs = read_docs(self.dir / "docs.jsonl")
-        self.bm25 = BM25Index.load(self.dir / "bm25")
-        dense = self.dir / "dense.npy"
-        self.dense = np.load(dense, mmap_mode="r") if dense.exists() else None
-
-    def candidates(self, queries: list[str], qvecs: np.ndarray | None, k: int = CANDIDATES) -> list[list[tuple[int, float]]]:
-        sparse = self.bm25.search(queries, k)
-        if self.dense is None or qvecs is None:
-            return [[(d, 1.0 / (RRF_K + r)) for r, d in enumerate(row, 1)] for row in sparse]
-        dense = dense_search(self.dense, qvecs, k)
-        return [rrf([s, d]) for s, d in zip(sparse, dense)]
-
-
-def build_corpus(name: str, docs, root: Path = INDEX_DIR, embedder: Embedder | None = None) -> dict:
-    out = Path(root) / name
-    t0 = time.time()
-    n = write_docs(out / "docs.jsonl", docs)
-    docs = read_docs(out / "docs.jsonl")
-    texts = [index_text(d) for d in docs]
-    BM25Index.build(texts, out / "bm25")
-    meta = {"name": name, "passages": n, "bm25_seconds": round(time.time() - t0, 1)}
-    if embedder is not None:
-        t1 = time.time()
-        np.save(out / "dense.npy", embedder.passages(texts, progress=True))
-        meta.update(dense_model=embedder.name, dense_seconds=round(time.time() - t1, 1))
+    folder = Path(root) / name
+    start = time.time()
+    n = C.write_docs(folder / "docs.jsonl", docs)
+    texts = [index_text(d) for d in C.read_docs(folder / "docs.jsonl")]
+    bm25 = bm25s.BM25()
+    bm25.index(_tokenize(texts), show_progress=False)
+    bm25.save(str(folder / "bm25"), show_progress=False)
     words = [len(t.split()) for t in texts]
-    meta.update(mean_words=round(float(np.mean(words)), 1), max_words=int(max(words)))
-    (out / "meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    meta = {"passages": n, "mean_words": round(float(np.mean(words)), 1), "max_words": max(words),
+            "bm25_seconds": round(time.time() - start, 1)}
+    if engine is not None:
+        start = time.time()
+        np.save(folder / "dense.npy", engine.embed(texts).astype(np.float16))
+        meta |= {"dense_model": engine.cfg["models"]["embedding"], "dense_seconds": round(time.time() - start, 1)}
+    (folder / "meta.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
     return meta
 
 
-# --- PubMed ----------------------------------------------------------------------------------
+class Corpus:
+    def __init__(self, name: str, root: Path = INDEX_DIR) -> None:
+        import bm25s
+
+        folder = Path(root) / name
+        self.name = name
+        self.docs = C.read_docs(folder / "docs.jsonl")
+        self.bm25 = bm25s.BM25.load(str(folder / "bm25"), mmap=True, show_progress=False)
+        self.dense = np.load(folder / "dense.npy", mmap_mode="r") if (folder / "dense.npy").exists() else None
+        if name in DENSE and self.dense is None:
+            print(f"warning: {name} has no dense.npy, so it is searched with BM25 only", flush=True)
+        if self.dense is not None and len(self.dense) != len(self.docs):
+            raise ValueError(f"{name}: {len(self.dense)} vectors for {len(self.docs)} passages")
+
+    def search(self, queries: list[str], vectors: np.ndarray | None, k: int, rrf_k: int) -> list[list[dict]]:
+        k = min(k, len(self.docs))
+        ids, scores = self.bm25.retrieve([t or ["_"] for t in _tokenize(queries, return_ids=False)], k=k,
+                                         show_progress=False)
+        rankings = [[[int(d) for d, s in zip(row, srow) if s > 0]] for row, srow in zip(ids, scores)]
+        if self.dense is not None and vectors is not None:
+            for ranking, near in zip(rankings, dense_search(self.dense, vectors, k)):
+                ranking.append(near)
+        return [[self.docs[i] for i in rrf(ranking, rrf_k)] for ranking in rankings]
+
+
+# --- PubMed ------------------------------------------------------------------------------------
 
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
-_STOP = set("a an the of in on for to and or with without by from as at is are was were be been "
-            "which what who whom whose when where why how most least following this that these those "
-            "patient patients".split())
+STOP = set("a an the of in on for to and or with without by from as at is are was were be been does do which what "
+           "who when where why how most least following this that these those patient patients".split())
 
 
 def parse_pubmed_xml(xml: str) -> dict[str, dict]:
-    """efetch XML -> {pmid: {title, text}} with the abstract sections joined."""
+    """efetch XML -> {pmid: {title, text}}; articles without an abstract are left out."""
     out = {}
-    for art in ET.fromstring(xml).iter("PubmedArticle"):
-        pmid = art.findtext(".//MedlineCitation/PMID")
-        title = "".join(art.find(".//ArticleTitle").itertext()) if art.find(".//ArticleTitle") is not None else ""
+    for article in ET.fromstring(xml).iter("PubmedArticle"):
+        pmid, title = article.findtext("./MedlineCitation/PMID"), article.find(".//ArticleTitle")
         parts = []
-        for ab in art.findall(".//Abstract/AbstractText"):
+        for ab in article.findall("./MedlineCitation/Article/Abstract/AbstractText"):
             body = "".join(ab.itertext()).strip()
-            label = ab.get("Label")
-            parts.append(f"{label}: {body}" if label and body else body)
-        text = " ".join(p for p in parts if p)
-        if pmid and text:
-            out[pmid] = {"title": clean(title), "text": clean(text)}
+            if body:
+                parts.append(f"{ab.get('Label')}: {body}" if ab.get("Label") else body)
+        if pmid and parts:
+            out[pmid] = {"title": C.clean("".join(title.itertext())) if title is not None else "",
+                         "text": C.clean(" ".join(parts))}
     return out
 
 
 def or_query(term: str, limit: int = 12) -> str:
-    words = [w for w in _WORD.findall(term.lower()) if w not in _STOP and len(w) > 2]
-    return " OR ".join(dict.fromkeys(words[:limit]))
+    words = [w for w in _WORD.findall(term.lower()) if w not in STOP and len(w) > 2]
+    return " OR ".join(list(dict.fromkeys(words))[:limit])
 
 
 class PubMed:
-    """NCBI E-utilities with a disk cache. 3 requests/s, or 10 with NCBI_API_KEY in the environment.
-    No e-mail is sent; the requests identify themselves only by the `tool` name."""
+    """NCBI E-utilities, at most 3 requests per second (10 with NCBI_API_KEY). Answers are appended to a
+    cache, so an interrupted run continues. Requests carry a tool name and no e-mail address."""
 
-    def __init__(self, cache: Path = Path("data/raw/corpora/pubmed_cache.json"), retmax: int = 20):
-        self.cache_path, self.retmax = Path(cache), retmax
-        self.cache = json.loads(self.cache_path.read_text(encoding="utf-8")) if self.cache_path.exists() else {}
-        self.cache.setdefault("search", {})
-        self.cache.setdefault("abstracts", {})
+    def __init__(self, cache: Path = PUBMED_CACHE, retmax: int = 20, min_hits: int = 5) -> None:
+        self.retmax, self.min_hits = retmax, min_hits
+        self.files = {"search": Path(cache) / "search.jsonl", "abstracts": Path(cache) / "abstracts.jsonl"}
+        self.found = {r["term"]: r["pmids"] for r in self._read("search")}
+        self.abstracts = {r["pmid"]: r for r in self._read("abstracts")}
         self.key = os.environ.get("NCBI_API_KEY", "")
-        self.gap = 0.11 if self.key else 0.34
-        self._last = 0.0
+        self.gap = 0.11 if self.key else 0.35
+        self._lock, self._next = threading.Lock(), 0.0
 
-    def save(self) -> None:
-        self.cache_path.parent.mkdir(parents=True, exist_ok=True)
-        self.cache_path.write_text(json.dumps(self.cache), encoding="utf-8")
+    def _read(self, name: str) -> list[dict]:
+        return read_jsonl(self.files[name]) if self.files[name].exists() else []
 
     def _get(self, endpoint: str, **params) -> str:
-        params.update(tool="nlp-ck-24tnt-claims", **({"api_key": self.key} if self.key else {}))
-        url = EUTILS + endpoint + "?" + urllib.parse.urlencode(params)
-        for attempt in range(5):
-            wait = self._last + self.gap - time.time()
-            if wait > 0:
-                time.sleep(wait)
-            self._last = time.time()
+        params |= {"db": "pubmed", "tool": "nlp-ck-24tnt-claims"} | ({"api_key": self.key} if self.key else {})
+        url = f"{EUTILS}{endpoint}?{urllib.parse.urlencode(params)}"
+        for attempt in range(6):
+            with self._lock:                                  # one shared clock for all threads
+                at = max(time.monotonic(), self._next)
+                self._next = at + self.gap
+            time.sleep(max(0.0, at - time.monotonic()))
             try:
-                with urllib.request.urlopen(url, timeout=30) as r:
+                with urllib.request.urlopen(url, timeout=60) as r:
                     return r.read().decode("utf-8")
-            except Exception:                     # 429 / network hiccup: back off and retry
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if isinstance(e, urllib.error.HTTPError) and e.code not in (429, 500, 502, 503, 504):
+                    raise
+                error = e
                 time.sleep(2 ** attempt)
-        raise RuntimeError(f"PubMed request failed: {endpoint}")
+        raise RuntimeError(f"PubMed did not answer {endpoint}: {error}")
 
-    def search(self, term: str, min_hits: int = 5) -> list[str]:
-        """PubMed's default search (terms ANDed); when it finds fewer than `min_hits` articles, the
-        terms ORed fill the list. A PubMedQA question is often its article's title, so the AND search
-        alone may return only the source article, which is then removed."""
-        if term in self.cache["search"]:
-            return self.cache["search"][term]
-        ids: list[str] = []
-        for t in (term, or_query(term)):
-            if not t or len(ids) >= min_hits:
-                continue
-            data = json.loads(self._get("esearch.fcgi", db="pubmed", term=t, retmax=self.retmax,
-                                        sort="relevance", retmode="json"))
-            ids.extend(i for i in data.get("esearchresult", {}).get("idlist", []) if i not in ids)
-        ids = ids[: self.retmax]
-        self.cache["search"][term] = ids
-        return ids
+    def _search(self, term: str) -> list[str]:
+        """All terms (PubMed's default). When that finds few articles, any term. A PubMedQA question is
+        often its article's title, so the first search alone may return only the article we must drop."""
+        pmids: list[str] = []
+        for query in (term, or_query(term)):
+            if query and len(pmids) < self.min_hits:
+                data = json.loads(self._get("esearch.fcgi", term=query, retmax=self.retmax, sort="relevance",
+                                            retmode="json"), strict=False)
+                pmids += [p for p in data["esearchresult"].get("idlist", []) if p not in pmids]
+        return pmids[:self.retmax]
 
-    def fetch(self, pmids: list[str]) -> dict[str, dict]:
-        todo = [p for p in dict.fromkeys(pmids) if p not in self.cache["abstracts"]]
-        for i in range(0, len(todo), 200):
-            batch = todo[i:i + 200]
-            got = parse_pubmed_xml(self._get("efetch.fcgi", db="pubmed", id=",".join(batch),
-                                             rettype="abstract", retmode="xml"))
-            for p in batch:
-                self.cache["abstracts"][p] = got.get(p)      # None: no abstract
-        return {p: self.cache["abstracts"][p] for p in pmids if self.cache["abstracts"].get(p)}
+    def search(self, terms: Sequence[str]) -> list[list[dict]]:
+        """For each term, its articles as passages."""
+        todo = [t for t in dict.fromkeys(terms) if t not in self.found]
+        with ThreadPoolExecutor(6) as pool:
+            for start in range(0, len(todo), 60):
+                part = todo[start:start + 60]
+                rows = [{"term": t, "pmids": p} for t, p in zip(part, pool.map(self._search, part))]
+                append_jsonl(self.files["search"], rows)
+                self.found |= {r["term"]: r["pmids"] for r in rows}
+        missing = [p for p in dict.fromkeys(p for t in terms for p in self.found[t]) if p not in self.abstracts]
+        for start in range(0, len(missing), 200):
+            part = missing[start:start + 200]
+            got = parse_pubmed_xml(self._get("efetch.fcgi", id=",".join(part), rettype="abstract", retmode="xml"))
+            rows = [{"pmid": p, **got.get(p, {"title": "", "text": ""})} for p in part]
+            append_jsonl(self.files["abstracts"], rows)
+            self.abstracts |= {r["pmid"]: r for r in rows}
+        return [[C.passage("pubmed", p, self.abstracts[p]["title"], self.abstracts[p]["text"])
+                 for p in self.found[t] if self.abstracts[p]["text"]] for t in terms]
 
 
-# --- retrieval -------------------------------------------------------------------------------
+# --- retrieval ---------------------------------------------------------------------------------
 
-def keep_top(question: str, ranked: list[tuple[dict, float]], n: int, stats: dict,
-             banned: set[str] = frozenset()) -> list[dict]:
-    out = []
-    for doc, score in ranked:
-        if doc["pid"] in banned:
-            stats["source_article_removed"] += 1
-            continue
-        if leak_ratio(question, doc["text"]) >= LEAK_RATIO:
-            stats["leaked_removed"] += 1
-            stats.setdefault("leaked_pids", []).append(doc["pid"])
-            continue
-        out.append({"pid": doc["pid"], "source": doc["source"], "title": doc.get("title", ""),
-                    "text": doc["text"], "score": round(float(score), 6)})
-        if len(out) == n:
+def keep(question: str, ranked: Iterable[dict], opt: dict, stats: dict, banned: str = "") -> list[dict]:
+    """The first `per_source` passages that do not leak the question."""
+    out: list[dict] = []
+    for doc in ranked:
+        if len(out) == opt["per_source"]:
             break
+        if doc["pid"] == banned:
+            stats["source_article_removed"] += 1
+        elif leak_ratio(question, index_text(doc), opt["leak_ngram"]) >= opt["leak_ratio"]:
+            stats["leaks_removed"].append(doc["pid"])
+        else:
+            out.append({**doc, "score": round(1 / (len(out) + 1), 4)})      # rank within its corpus
+    stats["returned"] += len(out)
+    stats["questions_short"] += len(out) < opt["per_source"]
     return out
 
 
-def retrieve(questions: list[dict], queries: dict[str, dict], corpora: list[Corpus],
-             embedder: Embedder | None, pubmed: PubMed | None, pubmedqa: bool = False,
-             per_source: int = PER_SOURCE) -> tuple[list[dict], dict]:
-    texts = [build_query(q, **{k: queries.get(q["id"], {}).get(k) for k in ("rewrite", "hyde")}) for q in questions]
-    qvecs = embedder.queries(texts) if embedder is not None else None
-    rows = [{"id": q["id"], "passages": []} for q in questions]
-    stats: dict = {}
-    for corpus in corpora:
-        st = stats[corpus.name] = {"returned": 0, "leaked_removed": 0, "source_article_removed": 0}
-        for row, q, cands in zip(rows, questions, corpus.candidates(texts, qvecs)):
-            kept = keep_top(q["question"], [(corpus.docs[i], s) for i, s in cands], per_source, st)
-            row["passages"].extend(kept)
-            st["returned"] += len(kept)
+def retrieve(split: str, questions: list[dict], queries: dict[str, dict], corpora: Sequence[Corpus], engine,
+             pubmed: PubMed | None, opt: dict) -> tuple[list[dict], dict]:
+    texts = [full_query(q, queries.get(q["id"])) for q in questions]
+    vectors = engine.embed([BGE_QUERY + t for t in texts]) if engine is not None else None
+    ranked = {c.name: c.search(texts, vectors, opt["candidates"], opt["rrf_k"]) for c in corpora}
     if pubmed is not None:
-        st = stats["pubmed"] = {"returned": 0, "leaked_removed": 0, "source_article_removed": 0,
-                                "no_hits": 0}
-        vecs = qvecs if qvecs is not None else [None] * len(rows)
-        for n, (row, q, qvec) in enumerate(zip(rows, questions, vecs), 1):
-            if n % 100 == 0:
-                pubmed.save()
-            term = queries.get(q["id"], {}).get("rewrite") or q["question"]
-            hits = pubmed.fetch(pubmed.search(term))
-            if not hits:
-                st["no_hits"] += 1
-                continue
-            docs = [{"pid": f"pubmed:{p}", "source": "pubmed", **a} for p, a in hits.items()]
-            if embedder is not None:
-                sims = embedder.passages([index_text(d) for d in docs]).astype(np.float32) @ qvec.astype(np.float32)
-                ranked = sorted(zip(docs, sims), key=lambda x: -x[1])
-            else:
-                ranked = [(d, 1.0 / (RRF_K + r)) for r, d in enumerate(docs, 1)]
-            banned = {f"pubmed:{source_pmid(q['id'])}"} if pubmedqa else set()
-            kept = keep_top(q["question"], ranked, per_source, st, banned)
-            row["passages"].extend(kept)
-            st["returned"] += len(kept)
-        pubmed.save()
+        hits = pubmed.search([queries.get(q["id"], {}).get("rewrite") or q["question"] for q in questions])
+        if engine is not None:
+            docs = {d["pid"]: d for row in hits for d in row}
+            where = {pid: i for i, pid in enumerate(docs)}
+            matrix = engine.embed([index_text(d) for d in docs.values()]) if docs else None
+            hits = [sorted(row, key=lambda d: -float(v @ matrix[where[d["pid"]]])) for row, v in zip(hits, vectors)]
+        ranked["pubmed"] = hits
+    stats = {name: {"returned": 0, "questions_short": 0, "source_article_removed": 0, "leaks_removed": []}
+             for name in ranked}
+    rows = []
+    for i, q in enumerate(questions):
+        banned = f"pubmed:{source_pmid(q['id'])}" if split.startswith("pubmedqa") else ""
+        rows.append({"id": q["id"], "passages": [p for name, lists in ranked.items()
+                                                 for p in keep(q["question"], lists[i], opt, stats[name], banned)]})
+    for s in stats.values():
+        s["leaks_removed"] = {"count": len(s["leaks_removed"]), "pids": sorted(set(s["leaks_removed"]))}
     return rows, stats
 
 
-def read_jsonl(path: Path) -> list[dict]:
-    with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+# --- command line ------------------------------------------------------------------------------
+
+def run_build(args, cfg) -> None:
+    from .llm import ModelEngine
+
+    docs = LOADERS[args.corpus](args.raw)
+    if args.limit:
+        docs = (d for _, d in zip(range(args.limit), docs))
+    engine = ModelEngine(cfg, "vllm") if args.corpus in DENSE and not args.bm25_only else None
+    print(args.corpus, json.dumps(build_corpus(args.corpus, docs, engine, args.root)), flush=True)
 
 
-def write_jsonl(path: Path, rows: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        for r in rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+def run_queries(args, cfg) -> None:
+    from .llm import ModelEngine
+
+    engine = ModelEngine(cfg, args.backend)
+    k, n = parse_shard(args.shard)
+    for split in args.split:
+        done = {r["id"] for r in read_shards(PROCESSED, f"queries_{split}")}
+        todo = [q for q in load_questions(split)[:args.limit][k::n] if q["id"] not in done]
+        for start in range(0, len(todo), args.block):
+            append_jsonl(PROCESSED / shard_name(f"queries_{split}", args.shard),
+                         make_queries(todo[start:start + args.block], engine, cfg["retrieval"]))
+        print(f"{split} {args.shard}: {len(todo)} queries written", flush=True)
 
 
-def main() -> None:
-    from . import corpora as C
+def run_retrieve(args, cfg) -> None:
+    from .llm import ModelEngine
 
+    corpora = [Corpus(name, args.root) for name in args.corpora if name != "pubmed"]
+    pubmed = PubMed() if "pubmed" in args.corpora else None
+    engine = ModelEngine(cfg, "vllm")                     # only its embedding model is loaded
+    path = RESULTS / "retrieval_stats.json"
+    for split in args.split:
+        questions = load_questions(split)[:args.limit]
+        queries = {} if args.plain_query else {r["id"]: r for r in read_shards(PROCESSED, f"queries_{split}")}
+        lost = [q["id"] for q in questions if q["id"] not in queries]
+        if lost and not args.plain_query:
+            raise SystemExit(f"{split}: {len(lost)} questions have no query yet (e.g. {lost[:3]}). Run `queries` first.")
+        rows, stats = retrieve(split, questions, queries, corpora, engine, pubmed, cfg["retrieval"])
+        out = PROCESSED / f"passages_{split}.jsonl"
+        out.unlink(missing_ok=True)
+        append_jsonl(out, rows)
+        report = {"questions": len(rows), "query": "question + options" if args.plain_query else "rewrite + options + HyDE",
+                  "mean_passages": round(sum(len(r["passages"]) for r in rows) / len(rows), 2),
+                  "distinct_passages": len({p["pid"] for r in rows for p in r["passages"]}), "corpora": stats}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        path.write_text(json.dumps({**old, split: report}, indent=1) + "\n", encoding="utf-8")
+        print(split, json.dumps({k: v for k, v in report.items() if k != "corpora"}), flush=True)
+
+
+def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    b = sub.add_parser("build", help="chunk a corpus and index it")
-    b.add_argument("corpus", choices=CORPORA)
-    b.add_argument("--raw", type=Path, required=True)
-    b.add_argument("--dense", action="store_true", help="also embed (textbooks, statpearls)")
-    b.add_argument("--device")
-    b.add_argument("--model", default=DENSE_MODEL)
-    b.add_argument("--batch-size", type=int, default=64)
-    b.add_argument("--limit", type=int, help="first N passages only (smoke test)")
-    b.add_argument("--root", type=Path, default=INDEX_DIR)
-    g = sub.add_parser("queries", help="rewrite the questions and draft HyDE answers with the LLM")
-    g.add_argument("--set", required=True, help="one or more sets, comma-separated")
-    g.add_argument("--config", default="configs/claims.yaml")
-    g.add_argument("--backend", choices=["vllm", "ollama"])
-    g.add_argument("--limit", type=int)
-    g.add_argument("--shard", default="0/1", help="i/n: every n-th question from i, one process per GPU")
-    r = sub.add_parser("retrieve", help="retrieve passages for an evaluation set")
-    r.add_argument("--set", required=True, help="reads data/processed/questions_<set>.jsonl")
-    r.add_argument("--questions", type=Path, help="override the questions file")
-    r.add_argument("--queries", type=Path, help="jsonl {id, rewrite, hyde} from the LLM")
-    r.add_argument("--corpora", default=",".join(CORPORA))
-    r.add_argument("--no-pubmed", action="store_true")
-    r.add_argument("--device")
-    r.add_argument("--model", default=DENSE_MODEL)
-    r.add_argument("--root", type=Path, default=INDEX_DIR)
-    r.add_argument("--limit", type=int)
-    a = ap.parse_args()
-
-    if a.cmd == "build":
-        loaders = {"textbooks": C.load_textbooks, "statpearls": C.load_statpearls, "wikipedia": C.load_wikipedia}
-        docs = loaders[a.corpus](a.raw)
-        if a.limit:
-            docs = (d for i, d in zip(range(a.limit), docs))
-        emb = Embedder(a.model, a.device, a.batch_size) if a.dense else None
-        print(json.dumps(build_corpus(a.corpus, docs, a.root, emb)))
-        return
-
-    if a.cmd == "queries":
-        from .llm import build_llm, load_config
-
-        i, n = map(int, a.shard.split("/"))
-        part = f"_s{i}" if n > 1 else ""
-        llm = build_llm(load_config(a.config), backend_override=a.backend,
-                        cache_path=f"results/cache/queries{part}.jsonl")
-        for name in a.set.split(","):                    # several sets, so the model is loaded once
-            questions = read_jsonl(PROCESSED / f"questions_{name}.jsonl")[: a.limit][i::n]
-            out = PROCESSED / f"queries_{name}{part}.jsonl"
-            write_jsonl(out, make_queries(questions, llm_generate(llm)))
-            print(f"{out}: {len(questions)} questions", flush=True)
-        return
-
-    qpath = a.questions or PROCESSED / f"questions_{a.set}.jsonl"
-    questions = read_jsonl(qpath)[: a.limit]
-    queries = {d["id"]: d for d in read_jsonl(a.queries)} if a.queries else {}
-    missing = [q["id"] for q in questions if q["id"] not in queries]
-    if a.queries and missing:
-        raise SystemExit(f"{a.queries}: no query for {len(missing)} questions, e.g. {missing[:3]}")
-    names = [n for n in a.corpora.split(",") if n]
-    corpora = [Corpus(n, a.root) for n in names]
-    need_dense = any(c.dense is not None for c in corpora) or not a.no_pubmed
-    emb = Embedder(a.model, a.device) if need_dense else None
-    pubmed = None if a.no_pubmed else PubMed()
-    rows, stats = retrieve(questions, queries, corpora, emb, pubmed, pubmedqa=a.set.startswith("pubmedqa"))
-    out = PROCESSED / f"passages_{a.set}.jsonl"
-    write_jsonl(out, rows)
-    stats = {"questions": len(rows), "query": "rewrite+options+hyde" if queries else "question+options",
-             "mean_passages": round(sum(len(r["passages"]) for r in rows) / max(len(rows), 1), 2), **stats}
-    for s in stats.values():
-        if isinstance(s, dict) and "leaked_pids" in s:
-            s["leaked_pids"] = sorted(set(s["leaked_pids"]))
-    path = Path("results/retrieval_stats.json")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    allstats = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    allstats[a.set] = stats
-    path.write_text(json.dumps(allstats, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(out, json.dumps({k: v for k, v in stats.items()}, ensure_ascii=False)[:800])
+    sub = ap.add_subparsers(dest="step", required=True)
+    b = sub.add_parser("build", help="chunk and index one corpus")
+    b.add_argument("corpus", choices=list(LOADERS))
+    b.add_argument("--raw", type=Path, required=True, help="downloaded files of the corpus")
+    b.add_argument("--bm25-only", action="store_true")
+    q = sub.add_parser("queries", help="rewrite the questions and draft the HyDE answers")
+    q.add_argument("--shard", default="0/1", help="k/n: this process does every n-th question")
+    q.add_argument("--block", type=int, default=256, help="questions per block (saved after each)")
+    q.add_argument("--backend", default="vllm", choices=("vllm", "ollama"))
+    r = sub.add_parser("retrieve", help="write passages_<split>.jsonl")
+    r.add_argument("--corpora", nargs="+", default=[*LOADERS, "pubmed"], choices=[*LOADERS, "pubmed"])
+    r.add_argument("--plain-query", action="store_true", help="no rewrite and no HyDE; to test the indexes only")
+    for p in (q, r):
+        p.add_argument("--split", nargs="+", required=True)
+    for p in (b, r):
+        p.add_argument("--root", type=Path, default=INDEX_DIR)
+    for p in (b, q, r):
+        p.add_argument("--limit", type=int, help="first N passages or questions only")
+        p.add_argument("--config", default=str(ROOT / "configs" / "claims.yaml"))
+    args = ap.parse_args(argv)
+    {"build": run_build, "queries": run_queries, "retrieve": run_retrieve}[args.step](args, load_config(args.config))
 
 
 if __name__ == "__main__":
