@@ -31,6 +31,15 @@ def test_malformed_json_retries_without_gold_or_changed_keys():
         translation.checked({**VI, "id": "x"}, {**EN, "options": {"A": "yes"}})
 
 
+def test_empty_translation_keeps_the_source_text():
+    class Silent:
+        def generate(self, prompts, max_tokens):
+            return ["no json"] if len(prompts) == 1 else ["Which is false?", " ", "No"]
+
+    row, = translation.translate_batch([{**VI, "id": "x"}], Silent(), 1024)
+    assert row["options"] == {"A": "Có", "B": "No"}
+
+
 def test_vm14k_shards_retrieval_contexts_answers_and_review(tmp_path, monkeypatch):
     for module in (io, run, retrieval, evaluate):
         monkeypatch.setattr(module, "PROCESSED", tmp_path)

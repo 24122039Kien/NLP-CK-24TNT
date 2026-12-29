@@ -32,7 +32,9 @@ def translate_batch(questions, engine, max_tokens):
         except ValueError:
             # Retry as separate fragments so even a malformed JSON reply cannot permute the labels.
             fields = [q["question"], *q["options"].values()]
-            stem, *choices = engine.generate([prompts.translate_field(t) for t in fields], max_tokens)
+            # An empty reply keeps the source text: it must not stop a run that has hours of work behind it.
+            replies = engine.generate([prompts.translate_field(t) for t in fields], max_tokens)
+            stem, *choices = [new.strip() or old for new, old in zip(replies, fields, strict=True)]
             rows.append(checked(q, {"question": stem, "options": dict(zip(q["options"], choices, strict=True))}))
     return rows
 
