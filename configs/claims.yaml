@@ -12,6 +12,8 @@ models:
 vllm: {dtype: half, gpu_memory_utilization: 0.75, max_model_len: 8192}
 ollama: {host: "http://127.0.0.1:11500", parallel: 4, num_ctx: 4096}
 
+translation: {max_new_tokens: 1024, human_check: 50}
+
 retrieval:
   per_source: 3              # paper: passages kept from each corpus
   candidates: 20             # ours: taken from each retriever before fusion and the leakage filter

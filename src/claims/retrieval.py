@@ -35,7 +35,7 @@ from typing import Iterable, Sequence
 import numpy as np
 
 from . import corpora as C
-from . import prompts
+from . import prompts, translation
 from .io import (PROCESSED, RESULTS, ROOT, append_jsonl, load_config, load_questions, parse_shard, read_jsonl,
                  read_shards, shard_name)
 
@@ -336,7 +336,13 @@ def run_queries(args, cfg) -> None:
     k, n = parse_shard(args.shard)
     for split in args.split:
         done = {r["id"] for r in read_shards(PROCESSED, f"queries_{split}")}
-        todo = [q for q in load_questions(split)[:args.limit][k::n] if q["id"] not in done]
+        questions = load_questions(split)[:args.limit][k::n]
+        if split == "vm14k":
+            if args.backend != "vllm":
+                raise SystemExit("Use vLLM for VM14K to keep laptop translations out of the evaluation cache.")
+            questions = translation.english(questions, engine=engine, shard=args.shard,
+                                            block=min(args.block, 32), max_tokens=cfg["translation"]["max_new_tokens"])
+        todo = [q for q in questions if q["id"] not in done]
         for start in range(0, len(todo), args.block):
             append_jsonl(PROCESSED / shard_name(f"queries_{split}", args.shard),
                          make_queries(todo[start:start + args.block], engine, cfg["retrieval"]))
@@ -352,6 +358,10 @@ def run_retrieve(args, cfg) -> None:
     path = RESULTS / "retrieval_stats.json"
     for split in args.split:
         questions = load_questions(split)[:args.limit]
+        if split == "vm14k":
+            if not args.limit:
+                translation.review_sheet(questions, cfg["seed"], cfg["translation"]["human_check"])
+            questions = translation.english(questions)
         queries = {} if args.plain_query else {r["id"]: r for r in read_shards(PROCESSED, f"queries_{split}")}
         lost = [q["id"] for q in questions if q["id"] not in queries]
         if lost and not args.plain_query:
