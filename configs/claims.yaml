@@ -9,7 +9,7 @@ models:
   reranker: BAAI/bge-reranker-v2-m3            # paper: bge-reranker-v2-gemma
 
 vllm: {dtype: half, gpu_memory_utilization: 0.75, max_model_len: 8192}
-ollama: {host: "http://127.0.0.1:11500", parallel: 4, num_ctx: 8192}
+ollama: {host: "http://127.0.0.1:11500", parallel: 4, num_ctx: 4096}
 
 graph:
   merge_threshold: 0.8       # paper: UPGMA on entity embeddings, cosine 0.8

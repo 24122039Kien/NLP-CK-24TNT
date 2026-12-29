@@ -16,6 +16,7 @@ models/
 # Large run artefacts (keep metrics.json / *.csv small files only)
 results/**/predictions*.jsonl
 results/**/cache/
+results/smoke/
 
 # Python
 __pycache__/

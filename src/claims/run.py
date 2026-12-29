@@ -18,7 +18,7 @@ from collections import Counter
 
 from .answer import answer_all
 from .evaluate import error_sheet, evaluate, latex_table, load_contexts, load_split, question_scores, write_csv
-from .io import (PROCESSED, RESULTS, append_jsonl, load_claims, load_config, load_passages, load_questions,
+from .io import (PROCESSED, RESULTS, ROOT, append_jsonl, load_claims, load_config, load_passages, load_questions,
                  parse_shard, read_shards, shard_name)
 from .steps import run_all
 from .summary import SYSTEMS, build_contexts
@@ -101,7 +101,8 @@ def run_evaluate(args) -> None:
         for pair, t in report["pairs"].items():
             print(f"  {pair}  {100 * t['diff']:+.1f}  [{100 * t['low']:+.1f}, {100 * t['high']:+.1f}]  p={t['p']:.4f}  "
                   f"Holm {t['p_holm']:.4f}")
-    (RESULTS / "table_main.tex").write_text(latex_table(reports, NAMES), encoding="utf-8")
+    if "smoke" not in args.split:
+        (RESULTS / "table_main.tex").write_text(latex_table(reports, NAMES), encoding="utf-8")
 
 
 def run_errors(args) -> None:
@@ -125,6 +126,7 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--limit", type=int, help="only the first N questions of the split")
         p.add_argument("--block", type=int, default=64, help="questions per block (saved after each)")
         p.add_argument("--backend", default="vllm", choices=("vllm", "ollama"))
+        p.add_argument("--config", default=str(ROOT / "configs" / "claims.yaml"))
         if step == "answer":
             p.add_argument("--systems", nargs="+", default=list(NAMES), choices=list(NAMES))
     p = sub.add_parser("evaluate")
@@ -137,7 +139,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.step in ("contexts", "answer"):
         from .llm import ModelEngine
 
-        cfg = load_config()
+        cfg = load_config(args.config)
         {"contexts": run_contexts, "answer": run_answer}[args.step](args, cfg, ModelEngine(cfg, args.backend))
     else:
         {"evaluate": run_evaluate, "errors": run_errors}[args.step](args)
