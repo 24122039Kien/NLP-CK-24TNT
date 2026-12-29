@@ -1,4 +1,15 @@
 \section{Related Work}
-\todo{Phát}{RAG in medicine (MedRAG, \citealp{xiong2024medrag}); summaries of similar text (RAPTOR,
-\citealp{sarthi2024raptor}; SiReRAG, \citealp{zhang2025sirerag}); graphs (Graph RAG, \citealp{edge2024graphrag};
-KGP, \citealp{wang2024kgp}); propositions as units (\citealp{chen2024densex}). End with what CLAIMS adds and what we test.}
+\paragraph{Retrieval for biomedical QA.} Retrieval-augmented generation (RAG) puts external evidence in the prompt
+\citep{lewis2020rag}, and MedRAG \citep{xiong2024medrag} applies it to medical questions over textbooks, StatPearls,
+Wikipedia and PubMed. The question can be rewritten \citep{ma2023rewriting} or extended with a drafted answer, as in
+HyDE \citep{gao2023hyde}. The passages still reach the reader as a list, and the links between them are left to it.
+
+\paragraph{Smaller units and summaries.} Self-contained propositions are better retrieval units than passages
+\citep{chen2024densex}. RAPTOR \citep{sarthi2024raptor} summarises clusters of similar text into a tree, and SiReRAG
+\citep{zhang2025sirerag} adds a tree over propositions that share an entity. Neither follows a chain of relations.
+
+\paragraph{Graphs.} Graph RAG \citep{edge2024graphrag} and its medical counterpart \citep{wu2025medgraphrag} summarise a
+graph of the whole corpus, which is costly to build and update. Knowledge graph prompting \citep{wang2024kgp} lets an
+agent walk a graph of passages. CLAIMS \citep{guan2026claims} instead links the propositions of a few retrieved passages
+into a small graph per question and summarises it layer by layer. We test which of these steps raises accuracy, and
+whether they help Vietnamese questions answered from English sources.
