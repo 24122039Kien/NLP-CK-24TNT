@@ -1,0 +1,23 @@
+\section{Method}
+\todo{Huy}{pipeline figure; retrieval (Phát); extraction of claims and triples in one call, second pass, retries.}
+
+\paragraph{Graph.} Entity names are embedded and merged by average-linkage clustering \citep{sokal1958upgma} at a
+cosine similarity of 0.8. Names that are mostly digits are never merged. Nodes are the merged entities and edges
+are the claims, so two claims are one hop apart when they share an entity. A reranker scores each claim against
+the question and its options.
+
+\paragraph{Claims of interest.} For each of the ten best claims, the model writes a trial summary of the claim and
+its direct neighbours. The reranker orders the ten claims by these summaries, and a claim is dropped if it touches
+a better one.
+
+\paragraph{Layerwise summary.} Layer $i$ of a claim of interest holds the claims exactly $i$ hops away. Starting from
+the outermost layer, each claim is summarised together with the summaries of the claims it touches in the next
+outer layer. The summary of the claim of interest is therefore written last. Inputs above 2{,}000 tokens are
+first clustered with $k$-means and summarised by cluster. Unlike the paper, which uses the whole connected
+component, we keep at most three layers and 30 claims around each claim of interest.
+\todo{Kiên}{share of claims cut by this limit, from the graph statistics}
+
+\paragraph{Systems.} S0 answers without context. S1 receives the passages and S2 the claims, both ordered by the
+reranker. S3 summarises each claim of interest once with the claims whose embedding similarity to it is above 0.8.
+S4 is CLAIMS. S3 and S4 use the same claims of interest, the same prompt and the same claim limit. S1--S4 use the
+same passages and the same budget of 3{,}000 context tokens.

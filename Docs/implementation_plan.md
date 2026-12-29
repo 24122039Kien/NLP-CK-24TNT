@@ -140,14 +140,17 @@ Ngoài ra lấy 20 câu S4 đúng mà S1 sai và 20 câu ngược lại. Chọn 
 Bốn tài khoản Kaggle, mỗi tài khoản một phiên 2×T4, tổng 8 GPU. vLLM chạy hai tiến trình độc lập, mỗi tiến trình một GPU và một phần dữ liệu.
 
 - **Đã đo (laptop RTX 3050, bản 4-bit, 8 đoạn textbook):** một lượt tách mệnh đề kèm bộ ba sinh khoảng 450 token mỗi đoạn, tốc độ 101 token/giây.
-- **Ước lượng mỗi câu:** 12 đoạn × 450 ≈ 5.400 token, lượt tìm phần sót khoảng 1.500, tóm tắt khoảng 4.000. Tổng khoảng 11.000 token. Hai số sau là phỏng đoán.
-- **Cả đồ án:** 2.712 câu × 11.000 ≈ 30 triệu token.
+- **Đã đo (chạy thử trọn pipeline trên 6 câu MMLU, 6 đoạn mỗi câu):** phần tóm tắt gọi mô hình khoảng 39 lần mỗi câu, mỗi bản tóm tắt trung bình khoảng 110 token, tức khoảng 4.300 token.
+- **Ước lượng mỗi câu với 12 đoạn:** tách mệnh đề 12 × 450 ≈ 5.400 token, lượt tìm phần sót khoảng 1.500, tóm tắt khoảng 7.000. Tổng khoảng 14.000 token. Hai số sau là phỏng đoán.
+- **Cả đồ án:** 2.712 câu × 14.000 ≈ 38 triệu token.
 
 | Tốc độ mỗi T4 | Thời gian với 8 T4 |
 |---|---|
-| 500 token/giây | khoảng 2 giờ |
-| 250 token/giây | khoảng 4 giờ |
-| 100 token/giây | khoảng 10 giờ |
+| 500 token/giây | khoảng 2,6 giờ |
+| 250 token/giây | khoảng 5,3 giờ |
+| 100 token/giây | khoảng 13 giờ |
+
+Nếu cần giảm chi phí tóm tắt: đặt `max_layers: 2` hoặc `max_claims: 15` giảm số lần gọi từ 39 xuống khoảng 28. Chỉ đổi trước khi đóng băng tham số (M3).
 
 Tốc độ thật của T4 **chưa đo**. Đo ngay ở mốc M1 rồi mới quyết định cỡ tập. Thời gian trên chưa tính dựng chỉ mục, reranker và mô hình chấm.
 
@@ -166,26 +169,29 @@ configs/claims.yaml        tham số và tên mô hình, một nơi duy nhất
 data/splits/               ID các tập đánh giá
 src/claims/
   data.py                  nạp 5 tập về cùng định dạng
-  llm.py                   vLLM / Ollama, chạy theo lô, có cache
+  llm.py                   vLLM / Ollama, embedding, reranker
+  steps.py                 gộp lời gọi mô hình của nhiều câu hỏi thành một lô
+  io.py                    định dạng dữ liệu, đọc ghi file, chạy tiếp khi bị ngắt
   prompts.py               mọi prompt, ghi số prompt tương ứng trong bài báo
   retrieval.py             viết lại câu hỏi, HyDE, BM25, vector, RRF, PubMed
   extraction.py            mệnh đề + bộ ba, gọi lại khi hỏng
   graph.py                 gộp thực thể, dựng đồ thị, thống kê
   summary.py               chọn trọng tâm, chia lớp, tóm tắt (S4) và cụm ngữ nghĩa (S3)
   answer.py                ghép ngữ cảnh S0–S4, đảo phương án, đọc đáp án
-  evaluate.py              accuracy, khoảng tin cậy, so cặp, bảng LaTeX
+  evaluate.py              accuracy, khoảng tin cậy, so cặp, bảng LaTeX, bảng câu sai
+  run.py                   dòng lệnh: contexts, answer, evaluate, errors
 notebooks/kaggle_run.ipynb một notebook, chọn bước và phần dữ liệu bằng tham số
 tests/                     test cho từng module
 ```
 
-Các bước chỉ trao đổi qua file trong `data/processed/`, nên bốn người làm song song được:
+Các bước chỉ trao đổi qua file trong `data/processed/`, nên bốn người làm song song được. File chạy theo phần có đuôi `.k-of-n.jsonl`, ví dụ `claims.0-of-8.jsonl`:
 
 | File | Mỗi dòng | Người tạo |
 |---|---|---|
 | `questions_<tập>.jsonl` | `id, question, options, answer, subject` | Đăng |
 | `passages_<tập>.jsonl` | `id, passages: [{pid, source, text, score}]` | Phát |
-| `claims.jsonl` | `pid, claims: [{cid, text, subj, pred, obj}]` | Huy |
-| `contexts_<hệ thống>_<tập>.jsonl` | `id, context, n_tokens, pids` | Kiên |
+| `claims.jsonl` | `pid, claims: [{cid, text, subj, pred, obj}]`; một dòng cho **mỗi** đoạn văn, kể cả khi không tách được mệnh đề nào | Huy |
+| `contexts/<tập>/<hệ thống>.jsonl` | `id, context, n_tokens, n_used, n_available`; `graph.jsonl` là thống kê đồ thị | Kiên |
 | `results/<tập>/<hệ thống>/predictions.jsonl` | `id, run, answer, pred, raw` | Kiên |
 
 ## 9. Phân công và mốc thời gian
@@ -241,4 +247,4 @@ Các bước chỉ trao đổi qua file trong `data/processed/`, nên bốn ngư
 - [ ] Đăng: xuất 5 tập đánh giá và khóa ID.
 - [ ] Huy: chạy thử vLLM với Qwen3-4B trên T4 và đo token/giây.
 - [ ] Phát: tải textbook, dựng BM25 và chỉ mục vector.
-- [ ] Kiên: viết đồ thị và tóm tắt theo lớp, thử trên 20 câu.
+- [x] Kiên: viết đồ thị, tóm tắt theo lớp, trả lời, đánh giá và dòng lệnh. *(29/12. Còn phải chạy trên dữ liệu thật của Phát và Huy)*

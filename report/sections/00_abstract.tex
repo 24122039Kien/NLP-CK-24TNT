@@ -1,0 +1,11 @@
+\begin{abstract}
+Biomedical questions often need facts that are spread over several documents. CLAIMS \citep{guan2026claims}
+splits retrieved passages into short claims, links the claims that share an entity into a small graph for each
+question, and summarises this graph layer by layer before a small language model answers. The original
+evaluation compares the complete system with unsummarised claims, so it does not show whether the gain in
+accuracy comes from the graph or from summarisation itself. We re-implement CLAIMS with Qwen3-4B and add the
+missing control: summaries of the same key claims with neighbours chosen by semantic similarity instead of
+graph links. On MMLU clinical topics, PubMedQA and MedQA, \todo{Kiên}{main result: S4--S1 and S4--S3 with
+intervals}. We also answer Vietnamese exam questions (VM14K) with English documents through translated queries,
+\todo{Kiên}{VM14K result}. \todo{Kiên}{one sentence on the main cause of errors}
+\end{abstract}

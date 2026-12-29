@@ -1,0 +1,26 @@
+# Every parameter of the CLAIMS pipeline. "paper" marks values taken from the reference paper.
+seed: 42
+
+models:
+  vllm: Qwen/Qwen3-4B                          # paper: Mistral-7B-Instruct-v0.1
+  ollama: hf.co/Qwen/Qwen3-4B-GGUF:Q4_K_M      # laptop smoke tests only, never reported
+  tokenizer: Qwen/Qwen3-4B
+  embedding: BAAI/bge-large-en-v1.5            # paper
+  reranker: BAAI/bge-reranker-v2-m3            # paper: bge-reranker-v2-gemma
+
+vllm: {dtype: half, gpu_memory_utilization: 0.75, max_model_len: 8192}
+ollama: {host: "http://127.0.0.1:11500", parallel: 4, num_ctx: 4096}
+
+graph:
+  merge_threshold: 0.8       # paper: UPGMA on entity embeddings, cosine 0.8
+
+summary:
+  n_interest: 10             # paper: claims of interest before removing neighbours
+  semantic_threshold: 0.8    # paper: claim similarity of the semantic communities (S3)
+  max_layers: 3              # ours: the paper summarises the whole connected component
+  max_claims: 30             # ours: claims kept around one claim of interest
+  compress_tokens: 2000      # paper: longer inputs are clustered with KMeans first
+  max_new_tokens: 200        # ours: the paper gives no length
+
+context: {max_tokens: 3000}  # same budget for S1-S4
+answer: {runs: 5, max_new_tokens: 8}   # paper: original option order + 4 shuffles
