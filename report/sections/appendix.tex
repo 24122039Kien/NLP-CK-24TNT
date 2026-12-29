@@ -14,7 +14,9 @@ We take the first shuffled release of VM14K. Of 12,488 rows we exclude 17 incomp
 placeholder choices, 207 with repeated choices and 1,043 further duplicates, retaining the first occurrence
 of each item. From the remaining 11,187 we sample 165 easy, 284 medium, 48 challenging and three hard
 items. Quotas use the largest remainders of the original proportions. The hard subset is too small
-to support a reliable comparison on its own.
+to support a reliable comparison on its own. One sampled stem contained its own answer key, which we removed, and
+two items had stray option labels. In ten sampled items an option cites others by letter (``A and B are correct'').
+Shuffling would change their meaning, so they keep the original option order in all five runs.
 
 The Hugging Face records for MMLU and PubMedQA list MIT, and the four-option MedQA record lists
 CC BY 4.0. The VM14K record gives no explicit licence. We distribute identifiers, checksums and
@@ -28,4 +30,4 @@ graph connectivity, summarisation, reasoning and an ambiguous or faulty item. Th
 disagreements, one in each direction, are analysed separately.
 
 \section{Examples}
-\todo{Dang}{Add a graph, S4 context and answers for one S4-only and one S1-only win from the pooled review.}
+\todo{Đăng}{Add a graph, S4 context and answers for one S4-only and one S1-only win from the pooled review.}

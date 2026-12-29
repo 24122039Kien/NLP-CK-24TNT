@@ -24,7 +24,7 @@ We sample four-option MedQA \citep{jin2021medqa} uniformly and Vietnamese VM14K
 \citep{nguyen2025vm14k} proportionally by difficulty.
 
 \paragraph{Evaluation.} Each question is answered five times with greedy decoding, once with the original option
-order and four times with shuffled options. The shuffles are the same for all systems. The model must reply with
+order and four times with shuffled options (Appendix~\ref{app:splits} lists ten exceptions). The shuffles are the same for all systems. The model must reply with
 one line, \texttt{Answer: X}; a reply without a readable option counts as wrong. The score of a question is the
 share of its five runs that are correct. We report accuracy with 95\% bootstrap intervals over questions, and
 compare systems with paired sign-flip tests over questions, corrected with Holm's method within each data set.
