@@ -1,15 +1,18 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "claims"
 version = "0.1.0"
-description = "LM03: Biomedical Question Answering via Multi-Level Summarization on a Local Knowledge Graph (CLAIMS)"
+description = "CLAIMS re-implementation for biomedical QA (LM03, NLP final project)"
 requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "scikit-learn", "pyyaml", "requests", "torch", "transformers",
+                "bm25s", "PyStemmer", "pyarrow"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
+pythonpath = ["src"]
 testpaths = ["tests"]

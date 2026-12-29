@@ -1,0 +1,28 @@
+\section{Introduction}
+Retrieval-augmented generation (RAG) gives a language model documents to rely on \citep{lewis2020rag}. In
+biomedical question answering this is often not enough: one document describes a property, another explains
+its consequence, and the model has to connect them in a single reading. Small models, which are the
+affordable choice for many users, find this hardest.
+
+CLAIMS \citep{guan2026claims} does the connecting before the model answers. It rewrites the retrieved passages
+as atomic claims, links claims that mention the same entity, and summarises the resulting graph from its outer
+layers towards a few key claims. With Mistral-7B, the paper reports average gains of 1.5 to 11.6 points over
+four RAG systems.
+
+One question stays open. In the paper's accuracy ablation, claims without summaries are about as good as no
+retrieval, while the full system is about 11 points better. The full system adds two things at once, the graph
+\emph{and} the summaries. The paper compares graph-based with similarity-based grouping only by the relevance
+scores of the summaries, not by the accuracy of the answers. Building the graph is a large part of the cost, so
+it matters which of the two is responsible.
+
+We ask three questions. \textbf{(Q1)} Does CLAIMS still beat plain RAG with a newer small model and the same
+passages? \textbf{(Q2)} How much of the gain is due to the graph? \textbf{(Q3)} Can Vietnamese questions
+benefit from English medical documents? Our contributions are:
+\begin{itemize}
+\setlength\itemsep{0em}
+\item a re-implementation of CLAIMS from the paper's description, with Qwen3-4B \citep{yang2025qwen3};
+\item a chain of five systems on identical passages in which each step changes one factor, tested with paired
+statistics over questions;
+\item a cross-lingual version for Vietnamese exam questions \citep{nguyen2025vm14k};
+\item an analysis of errors by pipeline step.
+\end{itemize}

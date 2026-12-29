@@ -1,8 +1,0 @@
-# Retrieval step (src/claims/retrieval.py, src/claims/corpora.py)
-bm25s>=0.2
-PyStemmer
-sentence-transformers>=3
-torch
-numpy
-pyarrow
-huggingface_hub

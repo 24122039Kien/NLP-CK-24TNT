@@ -1,0 +1,19 @@
+\section{Results and Analysis}
+% Table: python -m claims.run evaluate --split mmlu_test pubmedqa medqa vm14k   -> results/table_main.tex
+% Every number in this section must come from results/<split>/metrics.json.
+\todo{Kiên}{main table: S0--S4 on four data sets, accuracy with 95\% intervals}
+
+\paragraph{Does CLAIMS beat plain RAG? (Q1)} \todo{Kiên}{S1--S0, S4--S0, S4--S1 with intervals and corrected $p$}
+
+\paragraph{What does each step add? (Q2)} \todo{Kiên}{S2--S1, S4--S2, S4--S3; accuracy by share of entities that
+occur in several passages}
+
+\paragraph{Vietnamese questions. (Q3)} \todo{Đăng}{VM14K: original and translated S0, S1, S4; quality of 50 translations}
+
+\paragraph{Quality of the steps.} \todo{Huy}{claims: share supported by the passage and Cohen's $\kappa$ on 100 claims;
+graph statistics; faithfulness, relevancy and source diversity of S3 and S4}
+
+\paragraph{Error analysis.} \todo{all}{causes of 80 S4 errors; negated questions against the others; one question that
+only S4 answers correctly and one that only S1 answers correctly}
+
+\paragraph{Cost.} \todo{Kiên}{model calls and seconds per question of each system}

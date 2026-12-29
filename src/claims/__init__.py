@@ -1,3 +1,1 @@
-"""LM03: Biomedical Question Answering via Multi-Level Summarization on a Local KG (CLAIMS)."""
-
-__version__ = "0.1.0"
+"""CLAIMS (Guan et al., 2026): biomedical QA from layerwise summaries of a local claim graph."""
