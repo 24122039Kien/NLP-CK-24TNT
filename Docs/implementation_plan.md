@@ -1,6 +1,6 @@
 # Kế hoạch thực hiện đồ án CK: LM03, hỏi đáp y sinh bằng CLAIMS
 
-*Lập ngày 29/12/2026. Hạn nộp: **31/12/2026**. Nhóm: Kiên (nhóm trưởng), Huy, Phát, Đăng.*
+*Lập ngày 29/12/2026. Hạn nộp: **07/01/2027** (dời từ 31/12/2026). Nhóm: Kiên (nhóm trưởng), Huy, Phát, Đăng.*
 
 Bài tham khảo: Guan, Huang và Liu (2026), *Biomedical Question Answering via Multi-Level Summarization on a Local Knowledge Graph*, `Docs/2026.acl-long.743.pdf`. Các mục "§" và "App." dưới đây là của bài này.
 
@@ -162,8 +162,9 @@ Mọi phiên chọn GPU T4 x2, bật Internet, dùng `BRANCH = "main"` và cùng
 |---|---|---|---|---|
 | 1. Bộ câu hỏi | `kaggle_data.ipynb` (không cần GPU) | Đăng | | 5 file `questions_*.jsonl` |
 | 2. Truy xuất | `kaggle_retrieve.py` | Phát `["mmlu_val", "mmlu_test"]`, Huy `["pubmedqa"]`, Kiên `["medqa"]`, Đăng `["vm14k"]` | Bộ câu hỏi, chỉ mục của Phát | `passages_*.jsonl`; VM14K có thêm `translations_vm14k*.jsonl` |
-| 3. Tách mệnh đề | `kaggle_run.ipynb`, `"extract"` | Cả 4 người | Đủ 5 file `passages_*.jsonl` | 8 file `claims.<k>-of-8.jsonl` |
-| 4. Ngữ cảnh | `"contexts"` | Cả 4 người | Câu hỏi, đoạn văn, bản dịch, **đủ 8** file mệnh đề | `contexts/` |
+| 2b. Validation | `kaggle_run.ipynb`, `"extract"`, `"contexts"`, `"answer"` với `["mmlu_val"]`, `ACCOUNTS = 1` | Kiên | Câu hỏi và đoạn văn `mmlu_val` | 2 file `claims.<k>-of-2.jsonl`, `contexts/`, `results/` |
+| 3. Tách mệnh đề | `kaggle_run.ipynb`, `"extract"` với `["mmlu_test", "pubmedqa", "medqa", "vm14k"]` | Cả 4 người | 4 file `passages_*.jsonl`, 2 file mệnh đề của bước 2b | 8 file `claims.<k>-of-8.jsonl` |
+| 4. Ngữ cảnh | `"contexts"` | Cả 4 người | Câu hỏi, đoạn văn, bản dịch, **đủ 10** file mệnh đề của bước 2b và 3 | `contexts/` |
 | 5. Trả lời | `"answer"`, chạy tiếp trong phiên của bước 4 | Cả 4 người | | `results/` |
 | 6. Chấm tóm tắt | `"judge"` trên `mmlu_val` | Huy | Câu hỏi, đoạn văn, ngữ cảnh | `judge_S3.json`, `judge_S4.json` |
 
@@ -171,7 +172,8 @@ Mọi phiên chọn GPU T4 x2, bật Internet, dùng `BRANCH = "main"` và cùng
 
 - **Bước 2:** phải điền `SPLITS`. Để trống thì mỗi máy đều làm mọi tập đang gắn.
 - **Bước 3:** cả 4 người gắn cùng các file đoạn văn và ghi `SPLITS` giống hệt nhau, đúng thứ tự. Lệch thì sót hoặc trùng đoạn.
-- **Trước khi chạy thật:** một người chạy 20 câu `mmlu_val` đến hết bước 5 với `ACCOUNTS = 1`. Ở bước 3 đặt `LIMIT = 120` vì tham số này đếm số đoạn trên mỗi GPU; bước 4 và 5 đặt `LIMIT = 20`.
+- **Trước khi chạy thật:** Kiên chạy `"contexts"` và `"answer"` trên 20 câu trial với `SPLITS = ["trial"]`, `ACCOUNTS = 1`; Huy chạy lại `"extract"` trên cùng 20 câu. **Không gắn** file mệnh đề của trial vào các bước sau, vì trùng tên với file của bước 2b.
+- **Sau bước 2b mới sang bước 3:** đọc đồ thị, chỉnh prompt nếu cần, rồi đóng băng. Đổi prompt tách mệnh đề sau đó thì phải chạy lại từ đầu.
 
 **Để không mất kết quả:**
 - Mỗi bước ghi ra file sau từng lô nhỏ và bỏ qua phần đã có khi chạy lại.
@@ -226,14 +228,14 @@ Các bước chỉ trao đổi qua file trong `data/processed/`, nên bốn ngư
 
 | Mốc | Hạn | Phải có | Nếu trễ |
 |---|---|---|---|
-| M1 | 29/12, 14:00 | Đủ 5 tập đánh giá; vLLM chạy trên T4 và đã đo tốc độ; kho textbook truy xuất được | Bỏ StatPearls hoặc PubMed, ghi rõ kho nào đã dùng |
-| M2 | 29/12, 18:00 | 20 câu validation chạy trọn S0–S4; mỗi người đọc tay 5 đồ thị | Bỏ lượt tìm phần sót |
-| M3 | 29/12, 21:00 | Chạy xong 123 câu validation, đóng băng prompt và tham số, chia việc chạy đêm | Đóng băng theo giá trị của bài báo |
-| M4 | 30/12, 10:00 | S0–S4 trên MMLU, PubMedQA, MedQA, VM14K | Cắt theo thứ tự bên dưới |
-| M5 | 30/12, 16:00 | Bảng số liệu, chấm tay, phân tích lỗi | Giảm còn 40 câu lỗi |
-| M6 | 30/12, 23:00 | Bản nháp báo cáo đủ các mục, tối đa 4 trang | |
-| M7 | 31/12, 12:00 | Cả nhóm đọc lại, đối chiếu từng con số với `results/` | |
-| M8 | 31/12, 18:00 | Nộp PDF; link Drive mở được từ tài khoản khác | |
+| M1 | 31/12, 20:00 | Bộ câu hỏi và chỉ mục đã chia sẻ; 20 câu trial chạy trọn S0–S4 trên Kaggle; biết tốc độ mới và số đoạn không ra mệnh đề | Kiên và Huy cùng sửa trước khi chạy tiếp |
+| M2 | 01/01, 20:00 | Đủ 5 file `passages_*.jsonl`, bản dịch VM14K, kiểm tra tay 50 câu dịch | Người xong trước chạy giúp tập còn thiếu |
+| M3 | 02/01, 20:00 | 123 câu validation chạy trọn S0–S4; mỗi người đọc tay 5 đồ thị; đóng băng prompt và tham số | Đóng băng theo giá trị của bài báo |
+| M4 | 04/01, 20:00 | S0–S4 trên MMLU, PubMedQA, MedQA, VM14K, đủ 2.589 câu | Cắt theo thứ tự bên dưới |
+| M5 | 05/01, 22:00 | Bảng số liệu, mô hình chấm, chấm tay, phân tích lỗi | Giảm còn 40 câu lỗi |
+| M6 | 06/01, 12:00 | Bản nháp báo cáo đủ các mục, phần chính tối đa 4 trang | |
+| M7 | 06/01, 22:00 | Cả nhóm đọc lại, đối chiếu từng con số với `results/` | |
+| M8 | 07/01, 12:00 | Nộp PDF; link Drive mở được từ tài khoản khác | |
 
 **Thứ tự cắt khi thiếu thời gian:** MedQA còn 250 câu → VM14K còn 250 câu → MMLU còn 100 câu mỗi môn → 3 lượt đảo thay vì 5. **Không cắt** S1, S3, phân tích lỗi và phần tiếng Việt.
 
@@ -242,7 +244,7 @@ Các bước chỉ trao đổi qua file trong `data/processed/`, nên bốn ngư
 | Rủi ro | Dấu hiệu | Xử lý |
 |---|---|---|
 | vLLM không chạy trên T4 | Lỗi ở M1 | Dùng `transformers` theo lô, giảm cỡ tập theo tốc độ đo được |
-| StatPearls hoặc PubMed quá chậm | Chưa có chỉ mục lúc 14:00 | Chạy với textbook + Simple Wikipedia |
+| StatPearls hoặc PubMed quá chậm | Chưa có chỉ mục ở M1 | Chạy với textbook + Simple Wikipedia |
 | Đồ thị quá rời rạc | Phần lớn thành phần chỉ có 1 cạnh | Kiểm tra lại mệnh đề và ngưỡng gộp trên validation |
 | CLAIMS không hơn RAG | S4 ≤ S1 | Vẫn là kết quả. Giải thích bằng số liệu từng bước |
 | Hết giờ GPU của một tài khoản | Hạn mức Kaggle hiển thị dưới 6 giờ | Chuyển phần dữ liệu cho tài khoản khác. Kiểm tra hạn mức của cả 4 người ngay |
