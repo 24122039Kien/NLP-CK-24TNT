@@ -120,10 +120,19 @@ def test_pubmedqa_never_returns_its_source_article_or_a_copied_question(tmp_path
     passages = rows[0]["passages"]
     assert [p["pid"] for p in passages if p["source"] == "pubmed"] == ["pubmed:22222222"]
     assert passages[0]["pid"] == "textbooks:0" and len(passages) == 4
-    assert stats["pubmed"] == {"returned": 1, "questions_short": 1, "source_article_removed": 1,
-                               "leaks_removed": {"count": 1, "pids": ["pubmed:7"]}}
+    assert stats["pubmed"] == {"returned": 1, "questions_short": 1, "source_article_removed": 1, "too_long": 0,
+                               "repeated_text": 0, "leaks_removed": {"count": 1, "pids": ["pubmed:7"]}}
     other, _ = R.retrieve("mmlu_test", [q], {}, [], FakeEngine(), FakePubMed(), OPT)
     assert "pubmed:21645374" in [p["pid"] for p in other[0]["passages"]]       # only PubMedQA bans it
+
+
+def test_keep_skips_proceedings_and_repeated_texts():
+    docs = [{"pid": str(i), "title": "", "text": t}
+            for i, t in enumerate(["word " * (OPT["max_words"] + 1), "word " * OPT["max_words"], "same", "same", "last"])]
+    stats = {"returned": 0, "questions_short": 0, "source_article_removed": 0, "too_long": 0, "repeated_text": 0,
+             "leaks_removed": []}
+    assert [d["pid"] for d in R.keep(LONG, docs, OPT, stats)] == ["1", "2", "4"]
+    assert (stats["too_long"], stats["repeated_text"], stats["returned"]) == (1, 1, 3)
 
 
 def test_command_line_runs_from_questions_to_passages(tmp_path, monkeypatch):
