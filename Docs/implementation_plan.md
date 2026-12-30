@@ -211,7 +211,7 @@ Các bước chỉ trao đổi qua file trong `data/processed/`, nên bốn ngư
 |---|---|---|
 | `questions_<tập>.jsonl` | `id, question, options, answer, subject` | Đăng |
 | `passages_<tập>.jsonl` | `id, passages: [{pid, source, text, score}]` | Phát |
-| `claims.jsonl` | `pid, claims: [{cid, text, subj, pred, obj}]`; một dòng cho **mỗi** đoạn văn, kể cả khi không tách được mệnh đề nào | Huy |
+| `claims.jsonl` | `pid, claims: [{cid, text, subj, pred, obj}]`; một dòng cho **mỗi** đoạn văn, kể cả khi không tách được mệnh đề nào. Đoạn bị hỏi lại có thêm `unread`: các câu trả lời không đọc được mệnh đề nào | Huy |
 | `contexts/<tập>/<hệ thống>.jsonl` | `id, context, n_tokens, n_used, n_available`; `graph.jsonl` là thống kê đồ thị | Kiên |
 | `results/<tập>/<hệ thống>/predictions.jsonl` | `id, run, answer, pred, raw` | Kiên |
 

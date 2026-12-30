@@ -31,7 +31,7 @@ class Engine:
             return "no idea" if "unclear" in p else "SUBJECT: Metformin\nPREDICATE: decreases\nOBJECT: gluconeogenesis"
         if "Answer (Yes or No)" in p:
             return "No." if "[Summary Claim]\nZebra" in p else "**Yes**, supported."
-        if "[Passage]\nempty" in p:
+        if "[Passage]\nempty" in p or ("[Passage]\nstubborn" in p and "[Instruction]" not in p):
             return "This passage has no claims."
         return ("CLAIM: Metformin activates AMPK in hepatocytes. | SUBJECT: Metformin | PREDICATE: activates | OBJECT: AMPK\n"
                 "2. CLAIM: Metformin decreases gluconeogenesis.\nCLAIM: Something unclear here. | SUBJECT: x")
@@ -54,10 +54,19 @@ def test_extract_two_passes_and_repair():
         "Metformin inhibits complex I.",                       # kept although NO_ADDITIONAL_CLAIMS follows
         "Metformin decreases gluconeogenesis."]                # repaired with Prompt 6
     assert [c["cid"] for c in rows[0]["claims"]] == ["p1_c1", "p1_c2", "p1_c3"]
-    assert rows[1] == {"pid": "p2", "claims": []}              # an empty passage still gets its row
+    assert rows[1] == {"pid": "p2", "claims": [],              # an empty passage still gets its row
+                       "unread": ["This passage has no claims."] * 2}
+    assert "unread" not in rows[0]
     assert (stats["first_pass"], stats["second_pass"], stats["without_triple"], stats["dropped"]) == (3, 2, 2, 1)
     assert (stats["claims"], stats["empty_passages"]) == (3, 1)
-    assert engine.calls == 2 + 1 + 2                           # no second pass for the empty passage
+    assert engine.calls == 2 + 1 + 1 + 2                       # asked again once, no second pass for the empty one
+
+
+def test_passage_without_a_readable_claim_is_asked_again():
+    rows, stats = X.extract([("p1", "stubborn text")], Engine(), OPT)
+    assert len(rows[0]["claims"]) == 3 and rows[0]["unread"] == ["This passage has no claims."]
+    assert (stats["first_pass"], stats["asked_again"], stats["after_asking_again"]) == (0, 1, 3)
+    assert stats["empty_passages"] == 0
 
 
 def test_claim_cut_by_the_token_limit_is_dropped():
