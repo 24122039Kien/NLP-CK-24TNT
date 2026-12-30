@@ -1,5 +1,33 @@
 \section{Method}
-\todo{Huy}{pipeline figure}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[>=Latex, font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=3.5pt, minimum height=9mm, minimum width=18mm},
+  tag/.style={font=\scriptsize\bfseries, inner sep=1.5pt}]
+  \node[box] (q)   at (0,0)     {Question\\+ options};
+  \node[box] (ret) at (2.35,0)  {Rewrite, HyDE,\\4 corpora ($\le$12)};
+  \node[box] (ext) at (4.8,0)   {Claims + triples\\(two passes)};
+  \node[box] (kg)  at (7.2,0)   {Local graph\\(merge at 0.8)};
+  \node[box] (coi) at (9.6,0)  {Claims of\\interest ($\le$10)};
+  \node[box] (sum) at (11.9,0)  {Layerwise\\summary};
+  \node[box] (ans) at (14.1,0)  {Qwen3-4B\\answer ($5\times$)};
+  \draw[->] (q)   -- (ret);
+  \draw[->] (ret) -- (ext);
+  \draw[->] (ext) -- (kg);
+  \draw[->] (kg)  -- (coi);
+  \draw[->] (coi) -- (sum);
+  \draw[->] (sum) -- (ans);
+  \node[tag] at (11.9,-0.68) {S4};
+  \draw[->, dashed] (q.south)   -- ++(0,-0.75) -| node[pos=0.25, below] {S0 (no context)} (ans.south);
+  \draw[->, dashed] (ret.north) -- ++(0,1.2) -| node[pos=0.22, above, inner sep=2pt] {S1 (passages)} ([xshift=5mm]ans.north);
+  \draw[->, dashed] (ext.north) -- ++(0,0.7) -| node[pos=0.22, above, inner sep=2pt] {S2 (claims)} (ans.north);
+  \draw[->, dashed] (coi.north) -- ++(0,0.2) -| node[pos=0.25, above, inner sep=2pt] {S3 (one semantic summary)} ([xshift=-5mm]ans.north);
+\end{tikzpicture}
+\caption{Pipeline of our CLAIMS implementation (S4) and baselines S0--S3, adapted from \citet{guan2026claims}.
+All generation steps share one Qwen3-4B model (fp16, thinking disabled); S1--S4 share the same retrieved
+passages and 3{,}000-token context budget.}
+\label{fig:pipeline}
+\end{figure*}
 
 \paragraph{Retrieval.} The query joins the rewritten question, its options and a drafted answer with an explanation
 (HyDE). We keep three passages from each of four English sources: 18 medical textbooks as split by MedRAG (125{,}847
@@ -13,7 +41,15 @@ drop every passage that holds at least half of a question's word 8-grams. PubMed
 whose abstract gives the answer, so we also remove the source article of each question.
 \todo{Phát}{number of passages removed, from results/retrieval\_stats.json}
 
-\todo{Huy}{extraction of claims and triples in one call, second pass, retries.}
+\paragraph{Claim extraction.} In \citet{guan2026claims}, claim extraction and per-claim triple extraction are separate
+stages that together take over 80\% of runtime. To cut model calls, we extend Prompt~1 so Qwen3-4B emits each
+atomic, self-contained claim together with its \texttt{(subject, predicate, object)} triple on one line. A second
+pass (Prompt~2) asks for any missed claims without repeating earlier ones, returning \texttt{NO\_ADDITIONAL\_CLAIMS}
+when complete. A claim whose inline triple cannot be parsed is retried with Prompt~6 and dropped if that also
+fails. A 20-question trial (239 passages) gave 3{,}517 claims (14.7 per passage); 2.0\% needed a triple retry, and
+90.3\% of these were recovered. As 17 trial passages returned no claim, the final version asks such passages once
+more. \todo{Huy}{replace the trial counts with those of the full run} Each passage is read once, even if several
+questions share it.
 
 \paragraph{Graph.} Entity names are embedded and merged by average-linkage clustering \citep{sokal1958upgma} at a
 cosine similarity of 0.8. Names that are mostly digits are never merged. Nodes are the merged entities and edges

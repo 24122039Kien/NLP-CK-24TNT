@@ -1,5 +1,18 @@
 \section{Prompts}
-\todo{Huy}{claim extraction, layerwise summary and answer prompts, copied from the code}
+\label{app:prompts}
+Below are the three core prompts copied from \texttt{src/claims/prompts.py} (Prompt numbers follow Appendix~A of
+\citet{guan2026claims}).
+
+\paragraph{Claim and triple extraction (Prompt~1, extended).}
+{\footnotesize\noindent\texttt{You are a precise biomedical information extraction assistant. Follow the output format strictly without extra commentary.}\\
+Extract ALL factual claims from the following medical passage as independent, self-contained statements, and provide the single most important (SUBJECT, PREDICATE, OBJECT) triple for each claim. Rules for every claim: (1)~Atomic: split compound findings, measurements, or mechanisms into separate claims. (2)~Self-contained: include all necessary context (disease, population, study condition, direction of effect, or statistical finding) so the claim is fully understandable without the original passage. (3)~Explicit entities: avoid pronouns (``it'', ``they'', ``this study'') and use full biomedical terms. (4)~Triple: SUBJECT, PREDICATE, and OBJECT must be short phrases taken directly from the claim. Output format, one claim per line, strictly: \texttt{CLAIM: <self-contained atomic claim> | SUBJECT: <subject> | PREDICATE: <predicate> | OBJECT: <object>}. \emph{[Followed by one example and \texttt{[Passage]}.]}
+A second pass (Prompt~2) supplies the passage and \texttt{[Already Extracted Claims]} and asks for any missed claims in the same format (or \texttt{NO\_ADDITIONAL\_CLAIMS}). Malformed triples are retried one by one with Prompt~6 (\texttt{SUBJECT} / \texttt{PREDICATE} / \texttt{OBJECT} on three lines).\par}
+
+\paragraph{Layerwise summary (Prompt~5, shared by S3 and S4).}
+{\footnotesize\noindent You are tasked with enriching and contextualizing claims using related information. Your goal is to create a comprehensive summary that: (1)~Preserves ALL important information from the original claims; (2)~Integrates relevant context from related claims; (3)~Makes implicit relationships explicit; (4)~Filters out redundant or irrelevant information. The following summaries provide relevant context. Each represents a claim that leads to or supports the claim below: \texttt{\{bullets(context)\}}. The claim to contextualize is: \texttt{\{claim\}}. Maintain factual accuracy without speculation: use only the information given above. Write one paragraph of at most 120 words, with no introduction. \texttt{Summary:}\par}
+
+\paragraph{Answering (Prompt~7, fixed answer line).}
+{\footnotesize\noindent \texttt{Contexts: \{context\}} (omitted in S0) \texttt{Question: \{question\}} \texttt{Answer Options: (A) \dots} Use the contexts when they are relevant; otherwise rely on your own medical knowledge. Choose the single best option. Reply with one line only, in this form: \texttt{Answer: <A/B/C/D>}.\par}
 
 \section{Evaluation data and checks}
 \label{app:splits}
