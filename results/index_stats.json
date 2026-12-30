@@ -1,0 +1,28 @@
+{
+ "commit": "4c2ef18476834127e886610cdd579051514ce541",
+ "minutes": 56.5,
+ "corpora": {
+  "statpearls": {
+   "passages": 379207,
+   "mean_words": 83.0,
+   "max_words": 781,
+   "bm25_seconds": 117.0,
+   "dense_model": "BAAI/bge-large-en-v1.5",
+   "dense_seconds": 3072.7
+  },
+  "textbooks": {
+   "passages": 125847,
+   "mean_words": 114.5,
+   "max_words": 272,
+   "bm25_seconds": 38.3,
+   "dense_model": "BAAI/bge-large-en-v1.5",
+   "dense_seconds": 1843.0
+  },
+  "wikipedia": {
+   "passages": 263031,
+   "mean_words": 179.7,
+   "max_words": 763,
+   "bm25_seconds": 146.3
+  }
+ }
+}
