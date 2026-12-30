@@ -65,6 +65,13 @@ def extract_claims(passage: str) -> str:
             f"complex regional pain syndrome\n\n[Passage]\n{passage.strip()}")
 
 
+def extract_again(passage: str) -> str:
+    """Prompt 1 once more, for a passage whose first answer held no readable claim. Decoding is greedy, so the
+    same prompt would mostly give the same answer."""
+    return (f"{extract_claims(passage)}\n\n[Instruction]\nList the claims of the passage above now. "
+            'Start every line with "CLAIM:".')
+
+
 def missed_claims(passage: str, claims: Sequence[str]) -> str:
     """Prompt 2, with the output format of `extract_claims`."""
     return (f"{_EXTRACTOR}Given the medical passage and the claims already extracted, extract any ADDITIONAL "
