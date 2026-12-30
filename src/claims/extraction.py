@@ -83,11 +83,13 @@ def _whole_lines(raw: str, engine, limit: int) -> str:
 
 
 def extract(passages: Sequence[tuple[str, str]], engine, opt: dict) -> tuple[list[dict], Counter]:
-    """One row {pid, claims} for each passage, also when no claim was found, and the counts for the report."""
+    """One row {pid, claims} for each passage, also when no claim was found, and the counts for the report.
+    A passage without a readable claim is asked once more; the answers that failed are kept in `unread`."""
     limit = opt["max_new_tokens"]
     stats = Counter(passages=len(passages))
     complete: list[list[dict]] = [[] for _ in passages]
     bare: list[list[str]] = [[] for _ in passages]
+    unread: dict[int, list[str]] = {}
 
     def ask(indices: list[int], requests: list[str], name: str) -> None:
         for i, raw in zip(indices, engine.generate(requests, limit) if requests else []):
@@ -96,8 +98,13 @@ def extract(passages: Sequence[tuple[str, str]], engine, opt: dict) -> tuple[lis
             stats[name] += len(good) + len(rest)
             complete[i] += good
             bare[i] += rest
+            if not (complete[i] or bare[i]):
+                unread.setdefault(i, []).append(raw)
 
     ask(list(range(len(passages))), [prompts.extract_claims(text) for _, text in passages], "first_pass")
+    failed = list(unread)
+    stats["asked_again"] = len(failed)
+    ask(failed, [prompts.extract_again(passages[i][1]) for i in failed], "after_asking_again")
     if opt["two_pass"]:
         again = [i for i in range(len(passages)) if complete[i] or bare[i]]
         ask(again, [prompts.missed_claims(passages[i][1], [c["text"] for c in complete[i]] + bare[i])
@@ -111,8 +118,9 @@ def extract(passages: Sequence[tuple[str, str]], engine, opt: dict) -> tuple[lis
             complete[i].append({"text": text, **found})
         else:
             stats["dropped"] += 1
-    rows = [{"pid": pid, "claims": [{"cid": f"{pid}_c{j}", **c} for j, c in enumerate(unique(claims), 1)]}
-            for (pid, _), claims in zip(passages, complete)]
+    rows = [{"pid": pid, "claims": [{"cid": f"{pid}_c{j}", **c} for j, c in enumerate(unique(claims), 1)],
+             **({"unread": unread[i]} if i in unread else {})}
+            for i, ((pid, _), claims) in enumerate(zip(passages, complete))]
     stats["claims"] = sum(len(r["claims"]) for r in rows)
     stats["empty_passages"] = sum(not r["claims"] for r in rows)
     return rows, stats
