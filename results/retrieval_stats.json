@@ -1,0 +1,106 @@
+{
+ "mmlu_val": {
+  "questions": 123,
+  "query": "rewrite + options + HyDE",
+  "mean_passages": 11.99,
+  "distinct_passages": 1390,
+  "corpora": {
+   "textbooks": {
+    "returned": 369,
+    "questions_short": 0,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 0,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   },
+   "statpearls": {
+    "returned": 369,
+    "questions_short": 0,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 0,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   },
+   "wikipedia": {
+    "returned": 369,
+    "questions_short": 0,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 0,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   },
+   "pubmed": {
+    "returned": 368,
+    "questions_short": 1,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 0,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   }
+  }
+ },
+ "mmlu_test": {
+  "questions": 1089,
+  "query": "rewrite + options + HyDE",
+  "mean_passages": 12.0,
+  "distinct_passages": 9785,
+  "corpora": {
+   "textbooks": {
+    "returned": 3267,
+    "questions_short": 0,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 0,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   },
+   "statpearls": {
+    "returned": 3267,
+    "questions_short": 0,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 3,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   },
+   "wikipedia": {
+    "returned": 3267,
+    "questions_short": 0,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 0,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   },
+   "pubmed": {
+    "returned": 3262,
+    "questions_short": 3,
+    "source_article_removed": 0,
+    "too_long": 1,
+    "repeated_text": 2,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   }
+  }
+ }
+}
