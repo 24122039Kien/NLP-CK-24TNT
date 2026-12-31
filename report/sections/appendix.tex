@@ -35,6 +35,16 @@ The Hugging Face records for MMLU and PubMedQA list MIT, and the four-option Med
 CC BY 4.0. The VM14K record gives no explicit licence. We distribute identifiers, checksums and
 download code. The repository pins each source revision.
 
+\paragraph{VM14K quality checks.} We checked the saved translations and search queries against the
+500 frozen identifiers. Each translation retained every option label. Five source items have a choice
+consisting solely of dots. In another, an asterisk marks the correct choice in both languages.
+We retained these items to preserve the split. Even if the cue changed every answer on that item,
+it could shift a system's overall accuracy by at most 0.2 percentage points.
+
+Three English items contain Chinese characters. One already asks for a Chinese transcription,
+while the other two introduce characters in translated choices. One question stem remains unchanged.
+These checks cannot detect errors such as a dropped negation.
+
 \paragraph{Manual checks.} The translation sheet pairs 50 randomly sampled originals with translations.
 Readers flag any change in meaning, including lost negation, changed quantities or a mismatched choice.
 For error review a system is correct on an item if it answers correctly on a majority of runs.
@@ -43,4 +53,4 @@ graph connectivity, summarisation, reasoning and an ambiguous or faulty item. Th
 disagreements, one in each direction, are analysed separately.
 
 \section{Examples}
-\todo{Đăng}{Add a graph, S4 context and answers for one S4-only and one S1-only win from the pooled review.}
+\todo{Dang}{Add a graph, S4 context and answers for one S4-only and one S1-only win from the pooled review.}
