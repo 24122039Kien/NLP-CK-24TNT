@@ -20,6 +20,7 @@ skipped too. All four are counted in results/retrieval_stats.json.
 from __future__ import annotations
 
 import argparse
+from http.client import IncompleteRead
 import json
 import os
 import re
@@ -241,7 +242,7 @@ class PubMed:
             try:
                 with urllib.request.urlopen(url, timeout=60) as r:
                     return r.read().decode("utf-8")
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            except (urllib.error.URLError, TimeoutError, ConnectionError, IncompleteRead) as e:
                 if isinstance(e, urllib.error.HTTPError) and e.code not in (429, 500, 502, 503, 504):
                     raise
                 error = e
@@ -269,8 +270,10 @@ class PubMed:
                 append_jsonl(self.files["search"], rows)
                 self.found |= {r["term"]: r["pmids"] for r in rows}
         missing = [p for p in dict.fromkeys(p for t in terms for p in self.found[t]) if p not in self.abstracts]
-        for start in range(0, len(missing), 200):
-            part = missing[start:start + 200]
+        # Large chunked XML responses were cut off in the VM14K run on Kaggle.
+        batch = 50
+        for start in range(0, len(missing), batch):
+            part = missing[start:start + batch]
             got = parse_pubmed_xml(self._get("efetch.fcgi", id=",".join(part), rettype="abstract", retmode="xml"))
             rows = [{"pmid": p, **got.get(p, {"title": "", "text": ""})} for p in part]
             append_jsonl(self.files["abstracts"], rows)

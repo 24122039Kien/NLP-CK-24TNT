@@ -1,0 +1,12 @@
+{
+  "questions": 500,
+  "translations": 500,
+  "queries": 500,
+  "flags": {
+    "source_starred_option": 1,
+    "source_dots_only_option": 5,
+    "duplicate_english_options": 1,
+    "han_in_english": 3,
+    "unchanged_stem": 1
+  }
+}

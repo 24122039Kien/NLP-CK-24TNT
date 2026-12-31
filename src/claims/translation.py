@@ -55,13 +55,15 @@ def english(questions, *, engine=None, shard="0/1", block=32, max_tokens=None):
     return [{**q, **checked(q, saved[q["id"]])} for q in questions]
 
 
-def review_sheet(questions, seed, n):
-    path = io.PROCESSED / "errors" / "vm14k_translation.csv"
-    if path.exists() or len(questions) < n:
-        return
+def review_rows(questions, seed, n):
     sample = random.Random(seed).sample(questions, n)
-    rows = [{"id": q["id"], "difficulty": q["difficulty"], "vi": q["question"],
+    return [{"id": q["id"], "difficulty": q["difficulty"], "vi": q["question"],
              "options_vi": prompts.option_lines(q["options"]), "en": t["question"],
              "options_en": prompts.option_lines(t["options"]), "meaning_error": "", "note": ""}
             for q, t in zip(sample, english(sample), strict=True)]
-    write_csv(path, rows)
+
+
+def review_sheet(questions, seed, n):
+    path = io.PROCESSED / "errors" / "vm14k_translation.csv"
+    if not path.exists() and len(questions) >= n:
+        write_csv(path, review_rows(questions, seed, n))

@@ -102,5 +102,59 @@
     }
    }
   }
+ },
+ "vm14k": {
+  "questions": 500,
+  "query": "rewrite + options + HyDE",
+  "mean_passages": 12.0,
+  "distinct_passages": 5186,
+  "corpora": {
+   "textbooks": {
+    "returned": 1500,
+    "questions_short": 0,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 2,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   },
+   "statpearls": {
+    "returned": 1500,
+    "questions_short": 0,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 0,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   },
+   "wikipedia": {
+    "returned": 1500,
+    "questions_short": 0,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 0,
+    "leaks_removed": {
+     "count": 0,
+     "pids": []
+    }
+   },
+   "pubmed": {
+    "returned": 1500,
+    "questions_short": 0,
+    "source_article_removed": 0,
+    "too_long": 0,
+    "repeated_text": 1,
+    "leaks_removed": {
+     "count": 1,
+     "pids": [
+      "pubmed:35317321"
+     ]
+    }
+   }
+  }
  }
 }

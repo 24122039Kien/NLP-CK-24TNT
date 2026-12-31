@@ -1,6 +1,6 @@
 \section{Results and Analysis}
 % Table: python -m claims.run evaluate --split mmlu_test pubmedqa medqa vm14k   -> results/table_main.tex
-% Every number in this section must come from results/<split>/metrics.json.
+% Accuracy and paired tests come from results/<split>/metrics.json. See results/vm14k_audit.json for text checks.
 \todo{Kiên}{main table: S0--S4 on four data sets, accuracy with 95\% intervals}
 
 \paragraph{Does CLAIMS beat plain RAG? (Q1)} \todo{Kiên}{S1--S0, S4--S0, S4--S1 with intervals and corrected $p$}
@@ -8,8 +8,10 @@
 \paragraph{What does each step add? (Q2)} \todo{Kiên}{S2--S1, S4--S2, S4--S3; accuracy by share of entities that
 occur in several passages}
 
-\paragraph{Vietnamese questions (Q4).} \todo{Đăng}{Insert VM14K accuracies for S0, translated S0, S1 and S4
-from metrics.json and the meaning error count from the 50 reviewed translations.}
+\paragraph{Vietnamese questions (Q4).} All 500 items yielded a translation and a search query.
+In one item two distinct choices became identical in English. This removes a distinction from translated
+S0, whereas S1 and S4 still see the original choices at answer time.
+\todo{Dang}{Report S0, translated S0, S1, S4 and the human review of 50 translations.}
 
 \paragraph{Quality of the steps (Q3).} \todo{Huy}{claims: share supported by the passage and Cohen's $\kappa$ on 100 claims;
 graph statistics; faithfulness, relevancy and source diversity of S3 and S4}

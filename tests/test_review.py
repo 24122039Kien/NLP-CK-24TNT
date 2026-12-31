@@ -2,7 +2,37 @@ from collections import Counter
 
 import pytest
 
-from claims import evaluate, io, review
+from claims import evaluate, io, review, translation
+
+
+def test_vm14k_audit_and_sample(tmp_path, monkeypatch):
+    monkeypatch.setattr(io, "PROCESSED", tmp_path)
+    questions = [dict(id=str(i), question="Q", options={"A": "*X", "B": "…."}, difficulty="Easy")
+                 for i in range(2)]
+    for q in questions:
+        io.append_jsonl(tmp_path / f"{translation.STEM}.{q['id']}-of-2.jsonl",
+                        [{"id": q["id"], "question": "Q", "options": {"A": "Same", "B": " same "}}])
+    queries = [{"id": q["id"], "rewrite": "search", "hyde": "answer"} for q in questions]
+    path = tmp_path / "queries_vm14k.jsonl"
+    io.append_jsonl(path, queries)
+    report = review.audit(questions)
+    assert report["flags"] == dict(source_starred_option=2, source_dots_only_option=2,
+                                   duplicate_english_options=2, han_in_english=0, unchanged_stem=2)
+    sample = translation.review_rows(questions, 42, 2)
+    filled = [dict(r, meaning_error="1", note="duplicate", options_vi=r["options_vi"].replace("\n", "\r\n"))
+              for r in reversed(sample)]
+    review.check_sample(filled, sample)
+    with pytest.raises(ValueError, match="sample IDs"):
+        review.check_sample([filled[0], filled[0]], sample)
+    with pytest.raises(ValueError, match="changed en"):
+        review.check_sample([filled[0], dict(filled[1], en="Edited")], sample)
+    io.append_jsonl(path, queries[:1])
+    with pytest.raises(ValueError, match="duplicate"):
+        review.audit(questions)
+    path.write_text("")
+    io.append_jsonl(path, [queries[0], dict(queries[1], hyde="  ")])
+    with pytest.raises(ValueError, match="HyDE"):
+        review.audit(questions)
 
 
 def test_shared_sample_uses_all_splits_and_requires_complete_runs(tmp_path, monkeypatch):
