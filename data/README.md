@@ -57,9 +57,16 @@ then shuffle the combined sample. Easy 165, Medium 284, Challenging 48, Hard 3.
    for contexts and answers. Keep one consistent set of shards per experiment. The English view drives
    ranking and graph construction. The default VM14K answer systems are S0 (Vietnamese), S0_en (English),
    S1 and S4 (Vietnamese with English context). They share IDs and option permutations.
-4. In `data/processed/errors/vm14k_translation.csv` review 50 pairs. Set `meaning_error` to 0 if the meaning
+4. Run `python -m claims.review audit` with the full VM14K export and both sets of shards in
+   `data/processed/`. This checks the source checksum, ID coverage, translated option labels,
+   rewrites and HyDE responses. Counts in `results/vm14k_audit.json` refer to questions, once
+   per check. Flags can overlap and need interpretation. For example, one stem asks for a Chinese
+   transcription and legitimately retains the original characters. Leave the frozen files intact.
+5. In `data/processed/errors/vm14k_translation.csv` review 50 pairs. Set `meaning_error` to 0 if the meaning
    is intact, 1 for a changed or omitted fact, negation, quantity, unit or option. Explain errors in `note`.
    Run `python -m claims.review translation` to produce `results/review_translation.csv`.
+   The command regenerates the sample with the configured seed and compares each bilingual pair by ID.
+   Sorting is fine. Keep targeted checks and AI suggestions separate from the human labels.
 
 ## S4 errors and contrasts
 

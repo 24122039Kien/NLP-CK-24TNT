@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import json
+import re
 from collections import Counter
 
-from . import io
+from . import io, translation
 from .evaluate import error_sheet, load_contexts, load_predictions, question_scores, write_csv
 from .run import PEOPLE
 
@@ -19,6 +22,52 @@ CAUSES = {
     "6": "Problem with question or key",
 }
 TESTS = ("mmlu_test", "pubmedqa", "medqa", "vm14k")
+
+
+def frozen_vm14k():
+    path = io.PROCESSED / "questions_vm14k.jsonl"
+    lock = io.ROOT / "data" / "splits" / "checksums.txt"
+    if f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}" not in lock.read_text().splitlines():
+        raise ValueError("VM14K questions differ from the frozen export")
+    return io.load_questions("vm14k")
+
+
+def audit(questions):
+    """Count affected questions, once per check. No filtering or changes to model inputs."""
+    ids = {q["id"] for q in questions}
+    if not ids or len(ids) != len(questions):
+        raise ValueError("Expected unique question IDs")
+    for stem in (translation.STEM, "queries_vm14k"):
+        rows = io.read_shards(io.PROCESSED, stem)
+        if len(rows) != len(ids) or {r["id"] for r in rows} != ids:
+            raise ValueError(f"{stem}: missing, duplicate or unknown ID")
+        if stem == "queries_vm14k":
+            for r in rows:
+                if not all(isinstance(r.get(k), str) and r[k].strip() for k in ("rewrite", "hyde")):
+                    raise ValueError(f"{r['id']}: missing rewrite or HyDE")
+    counts = Counter()
+    for q, t in zip(questions, translation.english(questions), strict=True):
+        vi = q["options"].values()
+        en = [" ".join(v.casefold().split()) for v in t["options"].values()]
+        counts.update({
+            "source_starred_option": any(v.strip().startswith("*") for v in vi),
+            "source_dots_only_option": any(re.fullmatch(r"[.…\s]+", v) for v in vi),
+            "duplicate_english_options": len(set(en)) < len(en),
+            "han_in_english": any(re.search(r"[\u3400-\u9fff]", v) for v in [t["question"], *en]),
+            "unchanged_stem": q["question"] == t["question"],
+        })
+    return {"questions": len(ids), "translations": len(ids), "queries": len(ids), "flags": dict(counts)}
+
+
+def check_sample(rows, expected):
+    """Allow sorting and Excel line endings, but never a substituted question or edited translation."""
+    by_id = {r["id"]: r for r in expected}
+    if len(rows) != len(expected) or {r["id"] for r in rows} != set(by_id):
+        raise ValueError("Unexpected translation sample IDs")
+    for r in rows:
+        for k in ("difficulty", "vi", "options_vi", "en", "options_en"):
+            if r[k].replace("\r\n", "\n") != by_id[r["id"]][k].replace("\r\n", "\n"):
+                raise ValueError(f"{r['id']}: changed {k} in translation sample")
 
 
 def pooled(splits, seed, runs, n_errors):
@@ -61,12 +110,19 @@ def tally(rows, field, labels):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("step", choices=["sample", "errors", "translation"])
+    parser.add_argument("step", choices=["sample", "errors", "translation", "audit"])
     parser.add_argument("--split", nargs="+", choices=TESTS, default=TESTS)
     parser.add_argument("--n-errors", type=int, choices=[40, 80], default=80)
     args = parser.parse_args()
     cfg = io.load_config()
     folder = io.PROCESSED / "errors"
+    if args.step == "audit":
+        report = audit(frozen_vm14k())
+        out = io.RESULTS / "vm14k_audit.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(out, report)
+        return
     path = folder / "pooled.csv"
     if args.step == "sample":
         if path.exists():
@@ -87,8 +143,8 @@ def main():
             raise ValueError("Error sample changed. Check --split, --n-errors and the sheet.")
         report = tally(selected, "cause", CAUSES)
     else:
-        if len(rows) != cfg["translation"]["human_check"]:
-            raise ValueError("Unexpected translation sample size")
+        expected = translation.review_rows(frozen_vm14k(), cfg["seed"], cfg["translation"]["human_check"])
+        check_sample(rows, expected)
         report = tally(rows, "meaning_error", {"0": "Meaning preserved", "1": "Meaning changed"})
     out = io.RESULTS / f"review_{args.step}.csv"
     write_csv(out, report)
