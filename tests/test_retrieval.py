@@ -1,4 +1,6 @@
+import io
 import json
+from http.client import IncompleteRead
 
 import numpy as np
 import pytest
@@ -81,6 +83,21 @@ XML = """<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>123</PMID><Arti
 def test_parse_pubmed_xml():
     assert R.parse_pubmed_xml(XML) == {"123": {"title": "Colchicine for gout",
                                                "text": "AIM: Gout is common. RESULTS: Colchicine helped."}}
+
+
+def test_pubmed_retries_truncated_xml_without_caching_partial_data(tmp_path, monkeypatch):
+    class Truncated(io.BytesIO):
+        def read(self):
+            raise IncompleteRead(b"<PubmedArticleSet>")
+
+    responses = iter([Truncated(), io.BytesIO(XML.encode())])
+    monkeypatch.setattr(R.time, "sleep", lambda _: None)
+    monkeypatch.setattr(R.urllib.request, "urlopen", lambda url, timeout: next(responses))
+    append_jsonl(tmp_path / "search.jsonl", [{"term": "gout", "pmids": ["123"]}])
+    hits = R.PubMed(tmp_path).search(["gout"])
+    assert hits[0][0]["pid"] == "pubmed:123"
+    assert len(read_jsonl(tmp_path / "abstracts.jsonl")) == 1
+    assert R.PubMed(tmp_path).search(["gout"]) == hits
 
 
 def test_pubmed_widens_a_narrow_search_and_reuses_its_cache(tmp_path, monkeypatch):
