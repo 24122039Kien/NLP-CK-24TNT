@@ -41,6 +41,14 @@ questions/choices or fewer than two choices (17), placeholder options (34), repe
 later copies of the same stem and unordered options (1,043). Sample without replacement from 11,187 eligible rows,
 then shuffle the combined sample. Easy 165, Medium 284, Challenging 48, Hard 3.
 
+## Retrieved passages
+
+`passages/<split>.tsv` lists the passage IDs of each question, best first within each corpus. The IDs fix the retrieval
+result, since PubMed search changes over time. The texts stay out of Git because StatPearls may not be redistributed.
+Attach the private Kaggle notebook `claims-passages-mmlu` to get `passages_mmlu_val.jsonl` and `passages_mmlu_test.jsonl`,
+and check them with `sha256sum -c` against `passages/checksums.txt`. Counts are in `results/retrieval_stats.json`
+(passages) and `results/index_stats.json` (corpora).
+
 ## Kaggle and Vietnamese questions
 
 1. Run [kaggle_data.ipynb](../notebooks/kaggle_data.ipynb) with Internet enabled. CPU is enough for data.

@@ -13,7 +13,8 @@ gives three passages:
                             dense similarity to the full query (the paper calls the GLKB dense API)
 
 A passage that holds half of the question's word 8-grams is dropped, and PubMedQA never gets back the
-article its question was written from. Both are counted in results/retrieval_stats.json.
+article its question was written from. Texts over `max_words` and a text the question already has are
+skipped too. All four are counted in results/retrieval_stats.json.
 """
 
 from __future__ import annotations
@@ -281,7 +282,7 @@ class PubMed:
 # --- retrieval ---------------------------------------------------------------------------------
 
 def keep(question: str, ranked: Iterable[dict], opt: dict, stats: dict, banned: str = "") -> list[dict]:
-    """The first `per_source` passages that do not leak the question."""
+    """The first `per_source` passages that do not leak the question, repeat a text or exceed `max_words`."""
     out: list[dict] = []
     for doc in ranked:
         if len(out) == opt["per_source"]:
@@ -290,6 +291,10 @@ def keep(question: str, ranked: Iterable[dict], opt: dict, stats: dict, banned: 
             stats["source_article_removed"] += 1
         elif leak_ratio(question, index_text(doc), opt["leak_ngram"]) >= opt["leak_ratio"]:
             stats["leaks_removed"].append(doc["pid"])
+        elif len(doc["text"].split()) > opt["max_words"]:
+            stats["too_long"] += 1
+        elif any(doc["text"] == p["text"] for p in out):
+            stats["repeated_text"] += 1
         else:
             out.append({**doc, "score": round(1 / (len(out) + 1), 4)})      # rank within its corpus
     stats["returned"] += len(out)
@@ -310,7 +315,8 @@ def retrieve(split: str, questions: list[dict], queries: dict[str, dict], corpor
             matrix = engine.embed([index_text(d) for d in docs.values()]) if docs else None
             hits = [sorted(row, key=lambda d: -float(v @ matrix[where[d["pid"]]])) for row, v in zip(hits, vectors)]
         ranked["pubmed"] = hits
-    stats = {name: {"returned": 0, "questions_short": 0, "source_article_removed": 0, "leaks_removed": []}
+    stats = {name: {"returned": 0, "questions_short": 0, "source_article_removed": 0, "too_long": 0,
+                    "repeated_text": 0, "leaks_removed": []}
              for name in ranked}
     rows = []
     for i, q in enumerate(questions):
