@@ -49,6 +49,15 @@ Attach the private Kaggle notebook `claims-passages-mmlu` to get `passages_mmlu_
 and check them with `sha256sum -c` against `passages/checksums.txt`. Counts are in `results/retrieval_stats.json`
 (passages) and `results/index_stats.json` (corpora).
 
+For VM14K attach the private Kaggle notebook `claims-passages-vm14k`. Use the JSONL files under
+`processed/` and verify the passage checksum before extraction. Its input comes from the private
+`claims-vm14k-retrieval-dang` V2 run, which rebuilt the three local indexes at `dd6ca92`.
+Counts, mean and maximum passage lengths and dense model names match the MMLU index statistics.
+This checks the corpus summaries only. The original index files were unavailable for a byte comparison.
+After an interrupted PubMed download, `e035c4a` reused those indexes, the cached queries and PubMed
+responses, with smaller fetch batches and retries on truncated reads. The VM14K translations and queries
+come from the same two-T4 Qwen3-4B FP16 run at `8893724`.
+
 ## Kaggle and Vietnamese questions
 
 1. Run [kaggle_data.ipynb](../notebooks/kaggle_data.ipynb) with Internet enabled. CPU is enough for data.

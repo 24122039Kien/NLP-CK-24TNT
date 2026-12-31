@@ -45,6 +45,14 @@ Three English items contain Chinese characters. One already asks for a Chinese t
 while the other two introduce characters in translated choices. One question stem remains unchanged.
 These checks cannot detect errors such as a dropped negation.
 
+\paragraph{Cross-lingual retrieval.} Each VM14K question received three passages per source.
+Of 6,000 passage assignments, 5,186 had distinct identifiers. Wikipedia contributed 909 distinct
+passages, compared with 1,391 from textbooks, 1,405 from StatPearls and 1,481 from PubMed.
+Thus an equal number of slots per source still allowed substantially more reuse of Wikipedia passages.
+These counts measure coverage and reuse. They do not establish whether the retrieved evidence
+answers the question. We rebuilt the local indexes with the same code and matched the corpus
+counts and length statistics of the MMLU run.
+
 \paragraph{Manual checks.} The translation sheet pairs 50 randomly sampled originals with translations.
 Readers flag any change in meaning, including lost negation, changed quantities or a mismatched choice.
 For error review a system is correct on an item if it answers correctly on a majority of runs.
